@@ -1,21 +1,15 @@
-"""Branded PDF report export using matplotlib PdfPages (zero external binary dependencies)."""
+"""Lightweight pure-Python multi-page A4 PDF report generator (zero external dependencies)."""
 
 from __future__ import annotations
 
-import io
 import json
 import textwrap
 from datetime import datetime
 from typing import Any
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
-
 
 def _flatten_content(obj: Any, prefix: str = "") -> list[tuple[str, str]]:
-    """Flatten nested JSON report structures into readable (heading, body) lines."""
+    """Flatten nested JSON report structures into readable (kind, text) lines."""
     lines: list[tuple[str, str]] = []
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -37,6 +31,12 @@ def _flatten_content(obj: Any, prefix: str = "") -> list[tuple[str, str]]:
     return lines
 
 
+def _pdf_escape(text: str) -> str:
+    """Escape characters for PDF literal strings and normalize to Latin-1 safe ASCII."""
+    safe = text.replace("₹", "INR ").encode("latin-1", "replace").decode("latin-1")
+    return safe.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
 def generate_report_pdf_bytes(report: dict[str, Any], startup_name: str = "") -> bytes:
     """Render a Startup Sarthi report record into a multi-page branded PDF byte stream."""
     content = report.get("content_json")
@@ -49,70 +49,103 @@ def generate_report_pdf_bytes(report: dict[str, Any], startup_name: str = "") ->
     rows = _flatten_content(content)
     wrapped_lines: list[tuple[str, str]] = []
     for kind, text in rows:
-        width = 84 if kind != "heading" else 74
+        width = 88 if kind != "heading" else 76
         chunks = textwrap.wrap(str(text), width=width) or [""]
         for i, chunk in enumerate(chunks):
             wrapped_lines.append((kind if i == 0 else "body", chunk))
 
-    buf = io.BytesIO()
-    lines_per_page = 40
-    pages = [wrapped_lines[i : i + lines_per_page] for i in range(0, max(1, len(wrapped_lines)), lines_per_page)]
+    lines_per_page = 42
+    pages = [
+        wrapped_lines[i : i + lines_per_page]
+        for i in range(0, max(1, len(wrapped_lines)), lines_per_page)
+    ]
 
-    with PdfPages(buf) as pdf:
-        for page_idx, page_lines in enumerate(pages, start=1):
-            fig = plt.figure(figsize=(8.27, 11.69), dpi=150)  # A4 portrait
-            fig.patch.set_facecolor("#FFFFFF")
-            ax = fig.add_axes([0, 0, 1, 1])
-            ax.axis("off")
+    # Build PDF objects cleanly:
+    # 1: Catalog, 2: Pages, 3: Helvetica Regular, 4: Helvetica Bold, then per page: (Content, Page)
+    objects: list[bytes] = []
+    page_ids: list[int] = []
 
-            # Header bar
-            ax.add_patch(plt.Rectangle((0, 0.92), 1, 0.08, color="#101B35", transform=ax.transAxes))
-            ax.add_patch(plt.Rectangle((0, 0.914), 1, 0.006, color="#F28C28", transform=ax.transAxes))
-            ax.text(0.05, 0.962, "STARTUP SARTHI", color="#FFFFFF", fontsize=14, fontweight="bold", transform=ax.transAxes)
-            ax.text(0.05, 0.935, "Your Guide to Startup Success", color="#CBD5E1", fontsize=8.5, transform=ax.transAxes)
-            ax.text(
-                0.95,
-                0.95,
-                f"Page {page_idx} of {len(pages)}",
-                color="#E2E8F0",
-                fontsize=8.5,
-                ha="right",
-                transform=ax.transAxes,
-            )
+    font_reg_id = 3
+    font_bold_id = 4
+    next_id = 5
 
-            # Report title block on page 1
-            y = 0.875
-            if page_idx == 1:
-                ax.text(0.05, y, str(report.get("title", "Startup Report")), color="#101B35", fontsize=13.5, fontweight="bold", transform=ax.transAxes)
-                y -= 0.025
-                meta = f"Project: {startup_name or 'N/A'}  |  Type: {report.get('report_type', 'Report')}  |  Version: v{report.get('version', 1)}  |  Generated: {datetime.now().strftime('%Y-%m-%d')}"
-                ax.text(0.05, y, meta, color="#475569", fontsize=8.5, transform=ax.transAxes)
-                y -= 0.028
+    page_streams: list[bytes] = []
+    total_pages = len(pages)
+    title_str = str(report.get("title", "Startup Report"))
+    meta_str = (
+        f"Project: {startup_name or 'N/A'} | Type: {report.get('report_type', 'Report')} | "
+        f"Version: v{report.get('version', 1)} | Date: {datetime.now().strftime('%Y-%m-%d')}"
+    )
 
-            for kind, line in page_lines:
-                if y < 0.07:
-                    break
-                if kind == "heading":
-                    ax.text(0.05, y, line, color="#2457D6", fontsize=10.5, fontweight="bold", transform=ax.transAxes)
-                    y -= 0.021
-                elif kind == "sub":
-                    ax.text(0.05, y, line, color="#101B35", fontsize=9.5, fontweight="bold", transform=ax.transAxes)
-                    y -= 0.019
-                else:
-                    ax.text(0.05, y, line, color="#172033", fontsize=8.8, transform=ax.transAxes)
-                    y -= 0.018
+    for page_idx, page_lines in enumerate(pages, start=1):
+        cmds: list[str] = []
+        # Header navy banner & orange accent stripe (A4: 595 x 842 pt)
+        cmds.append("0.063 0.106 0.208 rg 0 780 595 62 re f")
+        cmds.append("0.949 0.549 0.157 rg 0 776 595 4 re f")
+        cmds.append(f"BT /{ 'F2' } 14 Tf 1 1 1 rg 36 812 Td ({_pdf_escape('STARTUP SARTHI')}) Tj ET")
+        cmds.append(f"BT /F1 8.5 Tf 0.8 0.85 0.92 rg 36 796 Td ({_pdf_escape('Your Guide to Startup Success')}) Tj ET")
+        cmds.append(f"BT /F1 8.5 Tf 0.9 0.92 0.96 rg 490 804 Td ({_pdf_escape(f'Page {page_idx} of {total_pages}')}) Tj ET")
 
-            # Footer disclaimer
-            ax.text(
-                0.05,
-                0.03,
-                "Disclaimer: Startup Sarthi provides educational guidance & indicative estimates, not legal/financial guarantees.",
-                color="#64748B",
-                fontsize=7.5,
-                transform=ax.transAxes,
-            )
-            pdf.savefig(fig)
-            plt.close(fig)
+        y = 746
+        if page_idx == 1:
+            cmds.append(f"BT /F2 13 Tf 0.063 0.106 0.208 rg 36 {y} Td ({_pdf_escape(title_str)}) Tj ET")
+            y -= 18
+            cmds.append(f"BT /F1 8.5 Tf 0.35 0.4 0.48 rg 36 {y} Td ({_pdf_escape(meta_str)}) Tj ET")
+            y -= 24
 
-    buf.seek(0)
-    return buf.getvalue()
+        for kind, line in page_lines:
+            if y < 56:
+                break
+            if kind == "heading":
+                cmds.append(f"BT /F2 10.5 Tf 0.141 0.341 0.839 rg 36 {y} Td ({_pdf_escape(line)}) Tj ET")
+                y -= 16
+            elif kind == "sub":
+                cmds.append(f"BT /F2 9.5 Tf 0.063 0.106 0.208 rg 36 {y} Td ({_pdf_escape(line)}) Tj ET")
+                y -= 15
+            else:
+                cmds.append(f"BT /F1 9 Tf 0.09 0.12 0.2 rg 36 {y} Td ({_pdf_escape(line)}) Tj ET")
+                y -= 14
+
+        cmds.append(
+            f"BT /F1 7.5 Tf 0.45 0.5 0.58 rg 36 28 Td ({_pdf_escape('Disclaimer: Startup Sarthi provides educational guidance & indicative estimates, not legal/financial guarantees.')}) Tj ET"
+        )
+        page_streams.append("\n".join(cmds).encode("latin-1", "replace"))
+
+    page_obj_pairs: list[tuple[int, int, bytes]] = []
+    for stream in page_streams:
+        cid = next_id
+        pid = next_id + 1
+        next_id += 2
+        page_ids.append(pid)
+        page_obj_pairs.append((cid, pid, stream))
+
+    kids_ref = " ".join(f"{pid} 0 R" for pid in page_ids)
+    objects.append(b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    objects.append(f"2 0 obj\n<< /Type /Pages /Kids [{kids_ref}] /Count {len(page_ids)} >>\nendobj\n".encode("ascii"))
+    objects.append(b"3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n")
+    objects.append(b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n")
+
+    for cid, pid, stream in page_obj_pairs:
+        objects.append(
+            f"{cid} 0 obj\n<< /Length {len(stream)} >>\nstream\n".encode("ascii") + stream + b"\nendstream\nendobj\n"
+        )
+        objects.append(
+            f"{pid} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            f"/Resources << /Font << /F1 {font_reg_id} 0 R /F2 {font_bold_id} 0 R >> >> "
+            f"/Contents {cid} 0 R >>\nendobj\n".encode("ascii")
+        )
+
+    out = bytearray(b"%PDF-1.4\n")
+    offsets: list[int] = [0]
+    for obj in objects:
+        offsets.append(len(out))
+        out.extend(obj)
+
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("ascii"))
+    for off in offsets[1:]:
+        out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.extend(
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(out)

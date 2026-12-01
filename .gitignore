@@ -21,5 +21,6 @@ env/
 # Editor and operating system
 .vscode/
 .DS_Store
-Thumbs.dbdata/startupsarthi.db
+Thumbs.db
 data/startupsarthi.db
+data/startupsarthi.db-*

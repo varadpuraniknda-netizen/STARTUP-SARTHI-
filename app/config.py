@@ -30,7 +30,12 @@ APP_TAGLINE: str = "Your Guide to Startup Success"
 APP_ENV: str = os.getenv("APP_ENV", "development")
 SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-startupsarthi-change-in-production-9f8a7b")
 
-DATABASE_PATH: Path = (BASE_DIR / os.getenv("DATABASE_PATH", "data/startupsarthi.db")).resolve()
+IS_VERCEL: bool = bool(os.getenv("VERCEL"))
+_DEFAULT_DB = "/tmp/startupsarthi.db" if IS_VERCEL else "data/startupsarthi.db"
+_raw_db_path = os.getenv("DATABASE_PATH", _DEFAULT_DB)
+DATABASE_PATH: Path = (
+    Path(_raw_db_path) if Path(_raw_db_path).is_absolute() else (BASE_DIR / _raw_db_path)
+).resolve()
 DATASET_CSV_PATH: Path = (BASE_DIR / os.getenv("DATASET_CSV_PATH", "data/india_startup_funding_sample.csv")).resolve()
 
 OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "").strip()

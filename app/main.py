@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from starlette.applications import Starlette
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
@@ -24,13 +26,29 @@ from app.services.funding_analytics import format_usd
 from app.services.seed_data import seed_initial_data
 
 APP_DIR = Path(__file__).resolve().parent
+_BOOTSTRAP_LOCK = threading.Lock()
+_BOOTSTRAPPED = False
 
 
-def bootstrap_application() -> None:
+def bootstrap_application(force: bool = False) -> None:
     """Initialize schema, import the 5,006-record Indian funding CSV, and seed reference data."""
-    init_db()
-    import_funding_dataset()
-    seed_initial_data()
+    global _BOOTSTRAPPED
+    with _BOOTSTRAP_LOCK:
+        if _BOOTSTRAPPED and not force:
+            return
+        init_db()
+        import_funding_dataset()
+        seed_initial_data()
+        _BOOTSTRAPPED = True
+
+
+class EnsureBootstrappedMiddleware(BaseHTTPMiddleware):
+    """Guarantees DB initialization even in serverless environments that skip ASGI lifespan."""
+
+    async def dispatch(self, request, call_next):
+        if not _BOOTSTRAPPED:
+            bootstrap_application()
+        return await call_next(request)
 
 
 @asynccontextmanager
@@ -57,4 +75,5 @@ routes = [
 ]
 
 app = Starlette(debug=False, routes=routes, lifespan=lifespan)
+app.add_middleware(EnsureBootstrappedMiddleware)
 app.state.templates = templates

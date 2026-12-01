@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from app.config import DATABASE_PATH
+from app.config import DATABASE_PATH, IS_VERCEL
 
 
 def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
@@ -17,7 +17,8 @@ def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
     conn = sqlite3.connect(str(target), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
-    conn.execute("PRAGMA journal_mode = WAL;")
+    if not IS_VERCEL:
+        conn.execute("PRAGMA journal_mode = WAL;")
     return conn
 
 
