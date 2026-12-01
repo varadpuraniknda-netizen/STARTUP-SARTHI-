@@ -1,0 +1,24 @@
+{% extends "base_public.html" %}
+{% block title %}Services &amp; Modules — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h1 style="margin:0 0 0.5rem;color:var(--navy);">Complete Startup Guidance Modules</h1>
+    <p style="color:var(--muted);margin:0 0 2rem;">Every module connects directly to your active startup project.</p>
+    <div class="grid grid-3">
+      <div class="card"><h3 class="card-title">1. Multi-Startup Workspace</h3><p style="color:var(--muted);font-size:0.9rem;">Create, edit, switch, and track multiple startup ventures cleanly.</p></div>
+      <div class="card"><h3 class="card-title">2. AI Idea Validator</h3><p style="color:var(--muted);font-size:0.9rem;">Weighted 100-point rubric score across 6 dimensions plus SWOT, risks, and PDF report.</p></div>
+      <div class="card"><h3 class="card-title">3. Startup Research &amp; Directory</h3><p style="color:var(--muted);font-size:0.9rem;">8 interactive charts and searchable explorer over 5,006 Indian funding rounds (2015–2026).</p></div>
+      <div class="card"><h3 class="card-title">4. AI Market Research</h3><p style="color:var(--muted);font-size:0.9rem;">City, state, and sector analysis with source citations and explicit assumption labels.</p></div>
+      <div class="card"><h3 class="card-title">5. Competitor Analysis</h3><p style="color:var(--muted);font-size:0.9rem;">Import real sector peers from the funding dataset or add custom competitors to compare.</p></div>
+      <div class="card"><h3 class="card-title">6. Business Plan Generator</h3><p style="color:var(--muted);font-size:0.9rem;">Editable 17-section business plan with per-section AI regeneration and PDF export.</p></div>
+      <div class="card"><h3 class="card-title">7. Lean Canvas Builder</h3><p style="color:var(--muted);font-size:0.9rem;">Visual 9-box Lean Canvas with version saving and instant AI drafting.</p></div>
+      <div class="card"><h3 class="card-title">8. Financial Planner</h3><p style="color:var(--muted);font-size:0.9rem;">Break-even calculator, monthly cash flow, 1-year and 3-year forecast charts.</p></div>
+      <div class="card"><h3 class="card-title">9. Funding, Legal &amp; Location</h3><p style="color:var(--muted);font-size:0.9rem;">Official government schemes, Indian entity/tax guidance, and city-by-city comparisons.</p></div>
+    </div>
+    <div style="margin-top:2rem;text-align:center;">
+      <a href="/auth/signup" class="btn btn-accent">Create Free Account to Access All Modules</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

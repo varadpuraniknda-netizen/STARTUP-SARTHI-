@@ -1,0 +1,26 @@
+{% extends "base_public.html" %}
+{% block title %}Pricing — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h1 style="margin:0 0 0.5rem;color:var(--navy);text-align:center;">Pricing Plans</h1>
+    <p style="color:var(--muted);text-align:center;margin:0 0 2rem;">Pricing is transparently managed and configurable from the platform admin panel.</p>
+    <div class="grid grid-3">
+      {% for plan in plans %}
+        <div class="card" style="{% if plan.is_featured %}border:2px solid var(--blue);{% endif %}">
+          {% if plan.is_featured %}<span class="badge" style="margin-bottom:0.5rem;">Most Popular</span>{% endif %}
+          <h3 class="card-title">{{ plan.name }}</h3>
+          <div style="font-size:2rem;font-weight:800;color:var(--navy);margin:0.5rem 0;">₹{{ "{:,}".format(plan.price_inr) }} <span style="font-size:0.85rem;color:var(--muted);font-weight:500;">/ {{ plan.billing_cycle }}</span></div>
+          <p style="font-size:0.9rem;color:var(--muted);">{{ plan.description }}</p>
+          <ul style="padding-left:1.15rem;font-size:0.88rem;">
+            {% for f in plan.features_json|fromjson %}
+              <li style="margin-bottom:0.4rem;">{{ f }}</li>
+            {% endfor %}
+          </ul>
+          <a href="/auth/signup" class="btn {% if plan.is_featured %}btn-primary{% else %}btn-outline{% endif %}" style="width:100%;margin-top:0.75rem;">Choose {{ plan.name }}</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

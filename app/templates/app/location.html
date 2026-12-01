@@ -1,0 +1,67 @@
+{% extends "base_app.html" %}
+{% block title %}Location Recommendation — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Startup Location Finder &amp; City Funding Activity{% endblock %}
+{% block content %}
+<div class="alert alert-info">
+  <strong>Data Grounding:</strong> Recorded startup funding counts per city come directly from our 5,006-record Indian Startup Funding dataset. Cost/rent notes are general tier guidance — Startup Sarthi never invents live property listings or rental quotes.
+</div>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header"><h2 class="card-title">Compare Locations for Your Startup</h2></div>
+  <form id="loc-form" class="grid grid-3" style="gap:0.75rem;">
+    <div><label class="form-label">Business Type</label><input class="form-control" name="business_type" value="{{ active_startup.industry if active_startup else 'SaaS / Tech' }}" /></div>
+    <div><label class="form-label">Preferred City</label><input class="form-control" name="preferred_city" value="{{ active_startup.location if active_startup else 'Bengaluru' }}" /></div>
+    <div><label class="form-label">Budget Tier</label><select class="form-control" name="budget"><option>Bootstrapped / Low</option><option selected>Moderate</option><option>Funded / High</option></select></div>
+    <div><label class="form-label">Target Customers</label><input class="form-control" name="target_customers" value="{{ active_startup.target_customers if active_startup else 'Urban & Tier-2 Digital Users' }}" /></div>
+    <div><label class="form-label">Space Requirement</label><input class="form-control" name="space_req" value="Co-working / Small Office" /></div>
+    <div><label class="form-label">Workforce Requirement</label><input class="form-control" name="workforce_req" value="Tech & Operations" /></div>
+    <div><button type="submit" class="btn btn-primary">Compare Cities</button></div>
+  </form>
+</div>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header"><h2 class="card-title">City-Wise Comparison Matrix</h2></div>
+  <div id="loc-note" style="font-size:0.86rem;color:var(--muted);margin-bottom:0.75rem;"></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>City</th><th>Dataset Rounds</th><th>Top Sectors</th><th>Infrastructure</th><th>Transportation</th><th>Rent Guidance</th><th>Workforce</th>
+        </tr>
+      </thead>
+      <tbody id="loc-tbody">
+        {% for c in top_cities[:8] %}
+          <tr>
+            <td><strong>{{ c.city }}</strong><div style="font-size:0.76rem;color:var(--muted);">{{ c.unique_companies }} startups</div></td>
+            <td>{{ c.rounds }}</td>
+            <td>{{ c.top_sectors|join(', ') }}</td>
+            <td colspan="4" style="color:var(--muted);font-size:0.84rem;">Click "Compare Cities" above for full side-by-side infrastructure, transport, rent tier, and workforce guidance.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("loc-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const res = await Sarthi.api("/api/location/compare", "POST", Object.fromEntries(new FormData(e.target).entries()));
+  const cmp = res.comparison;
+  document.getElementById("loc-note").textContent = cmp.budget_note;
+  document.getElementById("loc-tbody").innerHTML = cmp.rows.map(r => `
+    <tr>
+      <td><strong>${r.city}</strong><div style="font-size:0.76rem;color:var(--muted);">${r.dataset_companies} companies · ${r.disclosed_funding}</div></td>
+      <td>${r.dataset_rounds}</td>
+      <td>${r.top_sectors}</td>
+      <td style="font-size:0.82rem;">${r.infrastructure}</td>
+      <td style="font-size:0.82rem;">${r.transportation}</td>
+      <td style="font-size:0.82rem;">${r.rent_estimates}</td>
+      <td style="font-size:0.82rem;">${r.workforce}</td>
+    </tr>
+  `).join("");
+  Sarthi.toast("Location comparison updated!");
+});
+</script>
+{% endblock %}

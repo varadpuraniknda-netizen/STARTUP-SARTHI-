@@ -1,0 +1,48 @@
+{% extends "base_app.html" %}
+{% block title %}Indian Startup Research &amp; Funding Analytics — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Startup Research &amp; Funding Analytics (2015–2026){% endblock %}
+{% block content %}
+<div class="alert alert-info">
+  <strong>Dataset Attribution:</strong> Powered by <strong>Indian Startup Funding Rounds 2015–2026</strong> (<code>fliarbi/indian-startup-funding</code>).
+  All statistics below are computed directly from <strong>{{ "{:,}".format(overview.kpis.total_records or 0) }}</strong> imported historical records.
+  Undisclosed amounts (<strong>{{ "{:,}".format(overview.kpis.undisclosed_rounds or 0) }}</strong> rounds) are stored as <code>NULL</code> and excluded from disclosed totals — never treated as $0. Receiving historical funding does not imply current company status or guaranteed success.
+</div>
+
+<div class="grid grid-6" style="margin-bottom:1.25rem;">
+  <div class="kpi-card"><div class="kpi-label">Funding Records</div><div class="kpi-value">{{ "{:,}".format(overview.kpis.total_records or 0) }}</div><div class="kpi-sub">{{ overview.kpis.min_year }}–{{ overview.kpis.max_year }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Unique Startups</div><div class="kpi-value">{{ "{:,}".format(overview.kpis.unique_companies or 0) }}</div><div class="kpi-sub">Distinct companies</div></div>
+  <div class="kpi-card"><div class="kpi-label">Disclosed Funding</div><div class="kpi-value">{{ total_disclosed_fmt }}</div><div class="kpi-sub">{{ overview.kpis.disclosed_rounds }} disclosed rounds</div></div>
+  <div class="kpi-card"><div class="kpi-label">Sectors</div><div class="kpi-value">{{ overview.kpis.unique_sectors }}</div><div class="kpi-sub">Distinct categories</div></div>
+  <div class="kpi-card"><div class="kpi-label">Cities</div><div class="kpi-value">{{ overview.kpis.unique_cities }}</div><div class="kpi-sub">Indian ecosystems</div></div>
+  <div class="kpi-card"><div class="kpi-label">Funding Stages</div><div class="kpi-value">{{ overview.kpis.unique_stages }}</div><div class="kpi-sub">Seed to Growth/PE</div></div>
+</div>
+
+<div style="display:flex;justify-content:flex-end;gap:0.65rem;margin-bottom:1rem;flex-wrap:wrap;">
+  <a href="/app/directory" class="btn btn-primary btn-sm">Open Searchable Startup Directory (5,006) →</a>
+  <a href="/app/assistant" class="btn btn-outline btn-sm">Ask AI About This Dataset</a>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:1.25rem;">
+  <div class="card"><div class="card-header"><h3 class="card-title">1. Startup Funding by Year (Disclosed USD)</h3></div><div id="c-year" class="chart-box"></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">2. Top 10 Startup Sectors (Rounds)</h3></div><div id="c-sectors" class="chart-box"></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">3. Top 10 Cities by Funding Activity</h3></div><div id="c-cities" class="chart-box"></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">4. Funding Stages Distribution</h3></div><div id="c-stages" class="chart-box"></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">5. Top 10 Startups by Disclosed Funding (USD)</h3></div><div id="c-startups" class="chart-box"></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">6. Most Frequent Lead Investors</h3></div><div id="c-investors" class="chart-box"></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">7. Monthly Funding Activity Over Time (Rounds)</h3></div><div id="c-timeline" class="chart-box"></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">8. Startup Founding-Year Distribution</h3></div><div id="c-founded" class="chart-box"></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const charts = {{ overview.charts | tojson }};
+SarthiCharts.bar("c-year", charts.funding_by_year, { labelKey: "year", valueKey: "total_usd", prefix: "$", color: "#2457D6" });
+SarthiCharts.hbar("c-sectors", charts.top_sectors, { labelKey: "sector", valueKey: "rounds", color: "#F28C28" });
+SarthiCharts.hbar("c-cities", charts.top_cities, { labelKey: "city", valueKey: "rounds", color: "#16A36A" });
+SarthiCharts.donut("c-stages", charts.stage_distribution, { labelKey: "stage", valueKey: "rounds" });
+SarthiCharts.hbar("c-startups", charts.top_startups, { labelKey: "company_name", valueKey: "total_usd", prefix: "$", color: "#101B35" });
+SarthiCharts.hbar("c-investors", charts.top_investors, { labelKey: "lead_investor", valueKey: "rounds", color: "#D94E34" });
+SarthiCharts.line("c-timeline", charts.activity_over_time, { labelKey: "period", series: [{ key: "rounds", name: "Funding Rounds", color: "#2457D6" }] });
+SarthiCharts.bar("c-founded", charts.founding_year_distribution, { labelKey: "founded_year", valueKey: "companies", color: "#E7A329" });
+</script>
+{% endblock %}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Dashboard — {{ APP_NAME }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <a href="/app" class="brand">
+          <div class="brand-mark">SS</div>
+          <div class="brand-text">
+            <strong>STARTUP SARTHI</strong>
+            <span>Your Guide to Startup Success</span>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Workspace</div>
+        <a href="/app" class="side-link {% if active_nav == 'overview' %}active{% endif %}">Overview</a>
+        <a href="/app/startups" class="side-link {% if active_nav == 'startups' %}active{% endif %}">My Startups</a>
+
+        <div class="nav-section-label">India Funding Dataset</div>
+        <a href="/app/research" class="side-link {% if active_nav == 'research' %}active{% endif %}">Startup Research Analytics</a>
+        <a href="/app/directory" class="side-link {% if active_nav == 'directory' %}active{% endif %}">Startup Directory (5,006)</a>
+
+        <div class="nav-section-label">Validation & Strategy</div>
+        <a href="/app/validator" class="side-link {% if active_nav == 'validator' %}active{% endif %}">Idea Validator</a>
+        <a href="/app/market-research" class="side-link {% if active_nav == 'market_research' %}active{% endif %}">Market Research</a>
+        <a href="/app/competitors" class="side-link {% if active_nav == 'competitors' %}active{% endif %}">Competitor Analysis</a>
+        <a href="/app/business-plan" class="side-link {% if active_nav == 'business_plan' %}active{% endif %}">Business Plan</a>
+        <a href="/app/lean-canvas" class="side-link {% if active_nav == 'lean_canvas' %}active{% endif %}">Lean Canvas</a>
+
+        <div class="nav-section-label">Finance, Legal & Launch</div>
+        <a href="/app/financials" class="side-link {% if active_nav == 'financials' %}active{% endif %}">Financial Planner</a>
+        <a href="/app/funding" class="side-link {% if active_nav == 'funding' %}active{% endif %}">Funding & Schemes</a>
+        <a href="/app/legal" class="side-link {% if active_nav == 'legal' %}active{% endif %}">Legal Guidance</a>
+        <a href="/app/location" class="side-link {% if active_nav == 'location' %}active{% endif %}">Location Finder</a>
+        <a href="/app/roadmap" class="side-link {% if active_nav == 'roadmap' %}active{% endif %}">Startup Roadmap</a>
+
+        <div class="nav-section-label">Support & Library</div>
+        <a href="/app/mentorship" class="side-link {% if active_nav == 'mentorship' %}active{% endif %}">Mentorship</a>
+        <a href="/app/assistant" class="side-link {% if active_nav == 'assistant' %}active{% endif %}">AI Assistant</a>
+        <a href="/app/reports" class="side-link {% if active_nav == 'reports' %}active{% endif %}">Reports & PDF</a>
+        <a href="/app/settings" class="side-link {% if active_nav == 'settings' %}active{% endif %}">Settings</a>
+
+        {% if user and user.role == 'admin' %}
+          <div class="nav-section-label">Administration</div>
+          <a href="/admin" class="side-link {% if active_nav == 'admin' %}active{% endif %}">Admin Panel</a>
+        {% endif %}
+      </nav>
+      <div style="padding:0.9rem 1rem;border-top:1px solid rgba(255,255,255,0.08);font-size:0.8rem;">
+        <div style="color:#E2E8F0;font-weight:600;">{{ user.full_name if user else 'Founder' }}</div>
+        <div style="color:#94A3B8;margin-bottom:0.5rem;">{{ subscription.plan_name if subscription else 'Free Plan' }}</div>
+        <a href="/auth/logout" class="btn btn-outline btn-sm" style="width:100%;">Logout</a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="nav-toggle" onclick="Sarthi.toggleSidebar()" aria-label="Toggle Sidebar">☰</button>
+          <strong style="color:var(--navy);font-size:1rem;">{% block page_heading %}Dashboard{% endblock %}</strong>
+        </div>
+        <div class="topbar-right">
+          {% if startups is defined and startups|length > 0 %}
+            <label style="font-size:0.8rem;color:var(--muted);font-weight:600;">Active Startup:</label>
+            <select class="form-control" style="width:auto;min-width:210px;padding:0.4rem 0.7rem;font-size:0.85rem;" onchange="Sarthi.switchStartup(this.value)">
+              {% for st in startups %}
+                <option value="{{ st.id }}" {% if active_startup and active_startup.id == st.id %}selected{% endif %}>{{ st.name }} ({{ st.industry }})</option>
+              {% endfor %}
+            </select>
+          {% elif startups is defined %}
+            <a href="/app/startups" class="btn btn-accent btn-sm">+ Create First Startup</a>
+          {% endif %}
+          <a href="/app/assistant" class="btn btn-outline btn-sm">Ask AI Assistant</a>
+          <a href="/app/settings" class="badge {% if notif_count and notif_count > 0 %}badge-orange{% else %}badge-gray{% endif %}">
+            Alerts: {{ notif_count if notif_count is defined else 0 }}
+          </a>
+        </div>
+      </header>
+
+      <div class="page-content">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

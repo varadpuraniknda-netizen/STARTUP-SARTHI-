@@ -1,0 +1,67 @@
+{% extends "base_app.html" %}
+{% block title %}Reports &amp; PDF Export — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Centralized Report Library &amp; PDF Exports{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header"><h2 class="card-title">Saved Reports ({{ reports|length }})</h2></div>
+  {% if reports %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Title</th><th>Startup</th><th>Type</th><th>Version</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for r in reports %}
+            <tr>
+              <td><strong id="rtitle-{{ r.id }}">{{ r.title }}</strong></td>
+              <td>{{ r.startup_name }}</td>
+              <td><span class="badge">{{ r.report_type }}</span></td>
+              <td>v{{ r.version }}</td>
+              <td>{{ r.created_at[:16] }}</td>
+              <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm" onclick="viewReport({{ r.id }})">Preview</button>
+                <a href="/api/reports/{{ r.id }}/pdf" class="btn btn-primary btn-sm">Download PDF</a>
+                <button class="btn btn-outline btn-sm" onclick="renameReport({{ r.id }}, '{{ r.title|e }}')">Rename</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteReport({{ r.id }})">Delete</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color:var(--muted);font-size:0.9rem;">No reports saved yet. Generate an Idea Validation, Market Research, Business Plan, Lean Canvas, or Financial Model to store reports here.</p>
+  {% endif %}
+</div>
+
+<div id="report-preview" class="card" style="display:none;">
+  <div class="card-header">
+    <h3 class="card-title" id="rp-title">Report Preview</h3>
+    <div style="display:flex;gap:0.5rem;">
+      <button class="btn btn-outline btn-sm no-print" onclick="window.print()">Print</button>
+      <button class="btn btn-outline btn-sm no-print" onclick="document.getElementById('report-preview').style.display='none'">Close</button>
+    </div>
+  </div>
+  <pre id="rp-body" style="white-space:pre-wrap;font-family:inherit;font-size:0.86rem;background:#F8FAFC;padding:1rem;border-radius:8px;overflow-x:auto;"></pre>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function viewReport(id) {
+  const data = await Sarthi.api("/api/reports/" + id);
+  document.getElementById("rp-title").textContent = `${data.title} (v${data.version})`;
+  document.getElementById("rp-body").textContent = JSON.stringify(data.content, null, 2);
+  document.getElementById("report-preview").style.display = "block";
+}
+async function renameReport(id, oldTitle) {
+  const title = prompt("Enter new report title:", oldTitle);
+  if (!title || !title.trim()) return;
+  await Sarthi.api("/api/reports/" + id, "PUT", { title: title.trim() });
+  document.getElementById("rtitle-" + id).textContent = title.trim();
+  Sarthi.toast("Report renamed.");
+}
+async function deleteReport(id) {
+  if (!confirm("Delete this report permanently?")) return;
+  await Sarthi.api("/api/reports/" + id, "DELETE");
+  window.location.reload();
+}
+</script>
+{% endblock %}

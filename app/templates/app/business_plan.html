@@ -1,0 +1,65 @@
+{% extends "base_app.html" %}
+{% block title %}Business Plan Generator — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}17-Section Business Plan Generator{% endblock %}
+{% block content %}
+{% if not active_startup %}
+  <div class="alert alert-warn">Please <a href="/app/startups">create or select a startup project</a> first.</div>
+{% else %}
+<div class="card no-print" style="margin-bottom:1.25rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+  <div>
+    <h2 class="card-title">Project: {{ active_startup.name }}</h2>
+    <div style="font-size:0.84rem;color:var(--muted);">Uses your saved startup details automatically. Edit any section and save new versions.</div>
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <button class="btn btn-accent btn-sm" onclick="genPlan()">Generate / Reset AI Draft</button>
+    <button class="btn btn-primary btn-sm" onclick="savePlan()">Save Version</button>
+    <button class="btn btn-outline btn-sm" onclick="window.print()">Print / PDF</button>
+  </div>
+</div>
+
+{% if plan %}
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">{{ plan.title }}</h3><span class="badge">Version {{ plan.version }}</span></div>
+    <form id="bp-form" class="grid grid-2">
+      {% for key, val in plan.sections.items() %}
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+            <label class="form-label" style="margin:0;">{{ key.replace('_', ' ')|title }}</label>
+            <button type="button" class="btn btn-outline btn-sm no-print" style="padding:0.2rem 0.5rem;font-size:0.74rem;" onclick="regenSection('{{ key }}')">Regenerate</button>
+          </div>
+          <textarea class="form-control bp-sec" data-key="{{ key }}">{{ val }}</textarea>
+        </div>
+      {% endfor %}
+    </form>
+  </div>
+{% else %}
+  <div class="card" style="text-align:center;padding:2.5rem;">
+    <h3 class="card-title">No Business Plan Generated Yet</h3>
+    <p style="color:var(--muted);">Click below to automatically draft all 17 sections for <strong>{{ active_startup.name }}</strong>.</p>
+    <button class="btn btn-accent" onclick="genPlan()">Generate 17-Section Business Plan</button>
+  </div>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const sid = {{ active_startup.id if active_startup else 'null' }};
+async function genPlan() {
+  await Sarthi.api("/api/business-plan/generate", "POST", { startup_id: sid });
+  Sarthi.toast("17-section business plan generated!");
+  setTimeout(() => window.location.reload(), 400);
+}
+async function savePlan() {
+  const sections = {};
+  document.querySelectorAll(".bp-sec").forEach(t => { sections[t.dataset.key] = t.value; });
+  const res = await Sarthi.api("/api/business-plan/save", "POST", { startup_id: sid, sections });
+  Sarthi.toast("Saved Business Plan v" + res.version);
+}
+async function regenSection(key) {
+  const res = await Sarthi.api("/api/business-plan/regenerate-section", "POST", { startup_id: sid, section_key: key });
+  const area = document.querySelector(`.bp-sec[data-key="${key}"]`);
+  if (area) area.value = res.content;
+  Sarthi.toast("Section refreshed! Click Save Version to persist.");
+}
+</script>
+{% endblock %}

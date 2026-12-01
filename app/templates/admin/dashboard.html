@@ -1,0 +1,207 @@
+{% extends "base_app.html" %}
+{% block title %}Admin Dashboard — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Admin Control Panel (Role-Protected){% endblock %}
+{% block content %}
+<div class="grid grid-4" style="margin-bottom:1.25rem;">
+  <div class="kpi-card"><div class="kpi-label">Total / Active Users</div><div class="kpi-value">{{ analytics.total_users }} / {{ analytics.active_users }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Startup Projects</div><div class="kpi-value">{{ analytics.total_startups }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Validated / Reports</div><div class="kpi-value">{{ analytics.ideas_validated }} / {{ analytics.reports_generated }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Paid Subs / Dataset</div><div class="kpi-value">{{ analytics.paid_subscribers }} / {{ "{:,}".format(analytics.dataset_records) }}</div></div>
+</div>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header"><h2 class="card-title">Configurable Pricing Plans</h2></div>
+  <div class="grid grid-3">
+    {% for p in plans %}
+      <div class="card" style="box-shadow:none;">
+        <div class="form-group"><label class="form-label">Plan Name ({{ p.slug }})</label><input class="form-control" id="pn-{{ p.id }}" value="{{ p.name }}" /></div>
+        <div class="grid grid-2">
+          <div class="form-group"><label class="form-label">Price (₹)</label><input class="form-control" type="number" id="pp-{{ p.id }}" value="{{ p.price_inr }}" /></div>
+          <div class="form-group"><label class="form-label">Billing Cycle</label><input class="form-control" id="pb-{{ p.id }}" value="{{ p.billing_cycle }}" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Description</label><textarea class="form-control" id="pd-{{ p.id }}" style="min-height:60px;">{{ p.description }}</textarea></div>
+        <button class="btn btn-primary btn-sm" onclick="savePlan({{ p.id }})">Save Pricing</button>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:1.25rem;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">User Management ({{ users|length }})</h2></div>
+    <div class="table-wrap" style="max-height:320px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td><strong>{{ u.full_name }}</strong><div style="font-size:0.78rem;color:var(--muted);">{{ u.email }}</div></td>
+              <td><span class="badge">{{ u.role }}</span></td>
+              <td><span class="badge {% if u.is_active %}badge-green{% else %}badge-danger{% endif %}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+              <td>
+                {% if u.id != user.id %}
+                  <button class="btn btn-outline btn-sm" onclick="toggleUser({{ u.id }}, {{ 0 if u.is_active else 1 }})">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+                {% else %}
+                  <span style="font-size:0.78rem;color:var(--muted);">You</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Mentor Management ({{ mentors|length }})</h2></div>
+    <form id="add-mentor-form" class="grid grid-2" style="gap:0.5rem;margin-bottom:0.85rem;">
+      <input class="form-control" name="name" required placeholder="Mentor Name" />
+      <input class="form-control" name="industry" required placeholder="Industry" />
+      <input class="form-control" name="expertise" required placeholder="Expertise" />
+      <input class="form-control" name="availability" required placeholder="Availability" />
+      <input class="form-control" name="background" required placeholder="Background" />
+      <input class="form-control" type="number" name="experience_years" value="8" placeholder="Years" />
+      <input class="form-control" style="grid-column:span 2;" name="biography" required placeholder="Short bio" />
+      <label style="font-size:0.82rem;"><input type="checkbox" name="is_verified" checked /> Mark Verified</label>
+      <button type="submit" class="btn btn-primary btn-sm">Add Mentor</button>
+    </form>
+    <div class="table-wrap" style="max-height:220px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Mentor</th><th>Verified</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for m in mentors %}
+            <tr>
+              <td><strong>{{ m.name }}</strong><div style="font-size:0.76rem;color:var(--muted);">{{ m.industry }}</div></td>
+              <td><span class="badge {% if m.is_verified %}badge-green{% else %}badge-amber{% endif %}">{{ 'Verified' if m.is_verified else 'Pending' }}</span></td>
+              <td style="display:flex;gap:0.35rem;">
+                <button class="btn btn-outline btn-sm" onclick="toggleMentor({{ m.id }}, {{ 0 if m.is_verified else 1 }})">{{ 'Unverify' if m.is_verified else 'Verify' }}</button>
+                <button class="btn btn-danger btn-sm" onclick="delMentor({{ m.id }})">Del</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:1.25rem;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Add Government / Funding Scheme</h2></div>
+    <form id="add-scheme-form">
+      <div class="grid grid-2" style="gap:0.5rem;">
+        <input class="form-control" name="name" required placeholder="Scheme Name" />
+        <input class="form-control" name="category" required placeholder="Category (e.g. Grants)" />
+        <input class="form-control" name="official_url" required placeholder="https://..." />
+        <input class="form-control" name="eligibility" required placeholder="Eligibility" />
+        <input class="form-control" name="benefits" required placeholder="Benefits" />
+        <input class="form-control" name="required_documents" required placeholder="Documents" />
+      </div>
+      <textarea class="form-control" style="margin-top:0.5rem;" name="description" required placeholder="Scheme description"></textarea>
+      <button type="submit" class="btn btn-primary btn-sm" style="margin-top:0.5rem;">Add Scheme ({{ schemes|length }} total)</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Add Learning Resource Article</h2></div>
+    <form id="add-art-form">
+      <div class="grid grid-2" style="gap:0.5rem;">
+        <input class="form-control" name="title" required placeholder="Article Title" />
+        <input class="form-control" name="category" required placeholder="Category" />
+        <input class="form-control" name="source_label" value="Startup Sarthi Editorial" />
+        <input class="form-control" name="external_url" placeholder="Official URL (optional)" />
+      </div>
+      <input class="form-control" style="margin-top:0.5rem;" name="summary" required placeholder="Short summary" />
+      <textarea class="form-control" style="margin-top:0.5rem;" name="content" required placeholder="Article content"></textarea>
+      <button type="submit" class="btn btn-primary btn-sm" style="margin-top:0.5rem;">Publish Article ({{ articles|length }} total)</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Contact Enquiries ({{ enquiries|length }})</h2></div>
+    <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>From</th><th>Subject &amp; Message</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for e in enquiries %}
+            <tr>
+              <td><strong>{{ e.name }}</strong><div style="font-size:0.76rem;color:var(--muted);">{{ e.email }}</div></td>
+              <td><strong>{{ e.subject }}</strong><div style="font-size:0.8rem;color:var(--muted);">{{ e.message }}</div></td>
+              <td>
+                <select class="form-control" style="padding:0.25rem 0.4rem;font-size:0.78rem;" onchange="setEnqStatus({{ e.id }}, this.value)">
+                  {% for s in ['New', 'Reviewed', 'Resolved'] %}<option value="{{ s }}" {% if e.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+                </select>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">User Feedback &amp; Startups ({{ startups|length }} projects)</h2></div>
+    <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Module</th><th>Rating</th><th>Comment</th><th>User</th></tr></thead>
+        <tbody>
+          {% for f in feedback_items %}
+            <tr><td>{{ f.module }}</td><td>{{ f.rating }}/5</td><td>{{ f.comment }}</td><td style="font-size:0.76rem;">{{ f.user_email or 'User' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function savePlan(id) {
+  await Sarthi.api("/api/admin/pricing/" + id, "PUT", {
+    name: document.getElementById("pn-" + id).value,
+    price_inr: Number(document.getElementById("pp-" + id).value),
+    billing_cycle: document.getElementById("pb-" + id).value,
+    description: document.getElementById("pd-" + id).value
+  });
+  Sarthi.toast("Pricing plan updated across site!");
+}
+async function toggleUser(id, active) {
+  await Sarthi.api("/api/admin/users/" + id, "PUT", { is_active: Boolean(active) });
+  window.location.reload();
+}
+document.getElementById("add-mentor-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const p = Object.fromEntries(fd.entries());
+  p.is_verified = fd.get("is_verified") === "on";
+  await Sarthi.api("/api/admin/mentors", "POST", p);
+  window.location.reload();
+});
+async function toggleMentor(id, v) {
+  await Sarthi.api("/api/admin/mentors/" + id, "PUT", { is_verified: Boolean(v) });
+  window.location.reload();
+}
+async function delMentor(id) {
+  await Sarthi.api("/api/admin/mentors/" + id, "DELETE");
+  window.location.reload();
+}
+document.getElementById("add-scheme-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await Sarthi.api("/api/admin/schemes", "POST", Object.fromEntries(new FormData(e.target).entries()));
+  Sarthi.toast("Scheme added!");
+  setTimeout(() => window.location.reload(), 300);
+});
+document.getElementById("add-art-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await Sarthi.api("/api/admin/articles", "POST", Object.fromEntries(new FormData(e.target).entries()));
+  Sarthi.toast("Article published!");
+  setTimeout(() => window.location.reload(), 300);
+});
+async function setEnqStatus(id, status) {
+  await Sarthi.api("/api/admin/enquiries/" + id, "PUT", { status });
+  Sarthi.toast("Enquiry status updated.");
+}
+</script>
+{% endblock %}

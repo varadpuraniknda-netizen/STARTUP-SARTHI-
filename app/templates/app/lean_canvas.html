@@ -1,0 +1,96 @@
+{% extends "base_app.html" %}
+{% block title %}Lean Canvas — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Interactive 9-Block Lean Canvas{% endblock %}
+{% block content %}
+{% if not active_startup %}
+  <div class="alert alert-warn">Please <a href="/app/startups">create or select a startup project</a> first.</div>
+{% else %}
+<div class="card no-print" style="margin-bottom:1.25rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+  <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+    <strong>{{ active_startup.name }}</strong>
+    <input class="form-control" id="lc-version" style="width:160px;padding:0.4rem 0.65rem;" placeholder="Version name" value="v{{ (canvases|length) + 1 }}" />
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <button class="btn btn-accent btn-sm" onclick="genCanvas()">Generate with AI</button>
+    <button class="btn btn-primary btn-sm" onclick="saveCanvas()">Save Version</button>
+    <button class="btn btn-outline btn-sm" onclick="window.print()">Print / PDF</button>
+  </div>
+</div>
+
+{% set c = canvases[0].canvas if canvases else {} %}
+<div class="lean-grid">
+  <div class="lean-box lean-tall">
+    <label class="form-label">1. Problem</label>
+    <textarea class="form-control lc-field" style="flex:1;min-height:190px;" data-k="problem">{{ c.problem or '' }}</textarea>
+  </div>
+  <div class="lean-box">
+    <label class="form-label">4. Solution</label>
+    <textarea class="form-control lc-field" data-k="solution">{{ c.solution or '' }}</textarea>
+  </div>
+  <div class="lean-box lean-tall">
+    <label class="form-label">3. Unique Value Proposition</label>
+    <textarea class="form-control lc-field" style="flex:1;min-height:190px;" data-k="unique_value_proposition">{{ c.unique_value_proposition or '' }}</textarea>
+  </div>
+  <div class="lean-box">
+    <label class="form-label">9. Unfair Advantage</label>
+    <textarea class="form-control lc-field" data-k="unfair_advantage">{{ c.unfair_advantage or '' }}</textarea>
+  </div>
+  <div class="lean-box lean-tall">
+    <label class="form-label">2. Customer Segments</label>
+    <textarea class="form-control lc-field" style="flex:1;min-height:190px;" data-k="customer_segments">{{ c.customer_segments or '' }}</textarea>
+  </div>
+  <div class="lean-box">
+    <label class="form-label">8. Key Metrics</label>
+    <textarea class="form-control lc-field" data-k="key_metrics">{{ c.key_metrics or '' }}</textarea>
+  </div>
+  <div class="lean-box">
+    <label class="form-label">5. Channels</label>
+    <textarea class="form-control lc-field" data-k="channels">{{ c.channels or '' }}</textarea>
+  </div>
+  <div class="lean-box lean-wide">
+    <label class="form-label">7. Cost Structure</label>
+    <textarea class="form-control lc-field" data-k="cost_structure">{{ c.cost_structure or '' }}</textarea>
+  </div>
+  <div class="lean-box" style="grid-column:span 3;">
+    <label class="form-label">6. Revenue Streams</label>
+    <textarea class="form-control lc-field" data-k="revenue_streams">{{ c.revenue_streams or '' }}</textarea>
+  </div>
+</div>
+
+{% if canvases %}
+  <div class="card" style="margin-top:1.25rem;">
+    <h3 class="card-title">Saved Lean Canvas Versions ({{ canvases|length }})</h3>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.65rem;">
+      {% for cv in canvases %}
+        <button class="btn btn-outline btn-sm" onclick='loadVersion({{ cv.canvas | tojson }})'>{{ cv.version_name }} ({{ cv.created_at[:10] }})</button>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const sid = {{ active_startup.id if active_startup else 'null' }};
+async function genCanvas() {
+  await Sarthi.api("/api/lean-canvas/generate", "POST", { startup_id: sid });
+  Sarthi.toast("Lean Canvas generated!");
+  setTimeout(() => window.location.reload(), 350);
+}
+async function saveCanvas() {
+  const canvas = {};
+  document.querySelectorAll(".lc-field").forEach(el => { canvas[el.dataset.k] = el.value; });
+  await Sarthi.api("/api/lean-canvas/save", "POST", {
+    startup_id: sid,
+    version_name: document.getElementById("lc-version").value,
+    canvas
+  });
+  Sarthi.toast("Lean Canvas version saved!");
+  setTimeout(() => window.location.reload(), 350);
+}
+function loadVersion(c) {
+  document.querySelectorAll(".lc-field").forEach(el => { el.value = c[el.dataset.k] || ""; });
+  Sarthi.toast("Loaded selected canvas version into editor.");
+}
+</script>
+{% endblock %}

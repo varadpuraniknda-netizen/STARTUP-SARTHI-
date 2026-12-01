@@ -1,0 +1,83 @@
+{% extends "base_app.html" %}
+{% block title %}{{ company.company_name if company else 'Company Not Found' }} — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Startup Funding Profile{% endblock %}
+{% block content %}
+{% if not company %}
+  <div class="card">
+    <h2 class="card-title">Startup Not Found</h2>
+    <p style="color:var(--muted);">No historical record matched that startup name.</p>
+    <a href="/app/directory" class="btn btn-primary btn-sm">← Back to Startup Directory</a>
+  </div>
+{% else %}
+  <div class="alert alert-warn">
+    <strong>Historical Dataset Notice:</strong> Records below come from the Indian Startup Funding Rounds dataset (2015–2026). Historical funding does not imply current operational status or business success.
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <a href="/app/directory" style="font-size:0.84rem;">← Back to Directory</a>
+        <h1 style="margin:0.35rem 0 0.25rem;color:var(--navy);">{{ company.company_name }}</h1>
+        <div style="color:var(--muted);font-size:0.9rem;">
+          Sector: <strong>{{ company.sector or 'N/A' }}</strong> · City: <strong>{{ company.city or 'N/A' }}</strong> · Founded: <strong>{{ company.founded_year or 'N/A' }}</strong>
+          {% if company.company_domain %} · Domain: <strong>{{ company.company_domain }}</strong>{% endif %}
+        </div>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        {% if company.fliar_profile_url %}
+          <a href="{{ company.fliar_profile_url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Original Fliar Profile ↗</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="grid grid-4" style="margin-top:1.1rem;">
+      <div class="kpi-card"><div class="kpi-label">Recorded Rounds</div><div class="kpi-value">{{ company.rounds_count }}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Disclosed Rounds</div><div class="kpi-value">{{ company.disclosed_rounds_count }}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Disclosed USD</div><div class="kpi-value">{{ total_disclosed_fmt }}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Lead Investors</div><div class="kpi-value">{{ company.investors|length }}</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-header"><h2 class="card-title">Recorded Funding Rounds</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Stage</th><th>Amount (USD)</th><th>Status</th><th>Lead Investor</th><th>Investors</th><th>News Source &amp; Excerpt</th></tr></thead>
+        <tbody>
+          {% for r in company.rounds %}
+            <tr>
+              <td>{{ r.announced_date }}</td>
+              <td><span class="badge">{{ r.stage }}</span></td>
+              <td><strong>{{ r.amount_usd|fmt_usd }}</strong></td>
+              <td><span class="badge badge-gray">{{ r.amount_status }}</span></td>
+              <td>{{ r.lead_investor or 'Undisclosed' }}</td>
+              <td>{{ r.investor_count }}</td>
+              <td style="max-width:340px;">
+                {% if r.news_url %}<a href="{{ r.news_url }}" target="_blank" rel="noopener">{{ r.news_source or 'Source Article' }} ↗</a>{% endif %}
+                {% if r.news_excerpt %}<div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem;">{{ r.news_excerpt }}</div>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if company.peers %}
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Other Startups in {{ company.sector }} (Historical Dataset)</h2></div>
+      <div class="grid grid-4">
+        {% for p in company.peers %}
+          <a href="/app/directory/{{ p.company_name|urlencode }}" class="card" style="padding:0.9rem;text-decoration:none;">
+            <strong style="color:var(--navy);">{{ p.company_name }}</strong>
+            <div style="font-size:0.8rem;color:var(--muted);">{{ p.city or 'India' }} · {{ p.rounds }} round(s)</div>
+            <div style="font-size:0.82rem;color:var(--blue);margin-top:0.25rem;">
+              {% if p.has_disclosed %}{{ p.total_usd|fmt_usd }}{% else %}Undisclosed{% endif %}
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

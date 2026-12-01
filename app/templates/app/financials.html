@@ -1,0 +1,120 @@
+{% extends "base_app.html" %}
+{% block title %}Financial Planner — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Startup Financial &amp; Break-Even Planner{% endblock %}
+{% block content %}
+<div class="alert alert-warn">
+  <strong>Forecast Notice:</strong> Calculations below distinguish your entered assumptions from mathematical forecasts. They never imply guaranteed revenues or profits.
+</div>
+
+<div class="grid grid-2" style="align-items:start;margin-bottom:1.25rem;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Financial Assumptions (INR ₹)</h2></div>
+    {% set inp = models[0].inputs if models else {} %}
+    <form id="fin-form" class="grid grid-2" style="gap:0.75rem;">
+      <div class="form-group"><label class="form-label">Model Name</label><input class="form-control" name="model_name" value="{{ models[0].model_name if models else 'Baseline Forecast' }}" /></div>
+      <div class="form-group"><label class="form-label">Initial Investment (₹)</label><input class="form-control fin-in" type="number" min="0" name="initial_investment" value="{{ inp.initial_investment or 150000 }}" /></div>
+      <div class="form-group"><label class="form-label">Equipment Costs (₹)</label><input class="form-control fin-in" type="number" min="0" name="equipment_costs" value="{{ inp.equipment_costs or 50000 }}" /></div>
+      <div class="form-group"><label class="form-label">Monthly Rent (₹)</label><input class="form-control fin-in" type="number" min="0" name="rent" value="{{ inp.rent or 15000 }}" /></div>
+      <div class="form-group"><label class="form-label">Monthly Salaries (₹)</label><input class="form-control fin-in" type="number" min="0" name="employee_salaries" value="{{ inp.employee_salaries or 40000 }}" /></div>
+      <div class="form-group"><label class="form-label">Monthly Raw Materials (Variable ₹)</label><input class="form-control fin-in" type="number" min="0" name="raw_material_costs" value="{{ inp.raw_material_costs or 25000 }}" /></div>
+      <div class="form-group"><label class="form-label">Monthly Marketing (₹)</label><input class="form-control fin-in" type="number" min="0" name="marketing_costs" value="{{ inp.marketing_costs or 12000 }}" /></div>
+      <div class="form-group"><label class="form-label">Other Monthly Fixed Costs (₹)</label><input class="form-control fin-in" type="number" min="0" name="other_expenses" value="{{ inp.other_expenses or 8000 }}" /></div>
+      <div class="form-group"><label class="form-label">Selling Price per Unit (₹)</label><input class="form-control fin-in" type="number" min="1" name="selling_price" value="{{ inp.selling_price or 1200 }}" /></div>
+      <div class="form-group"><label class="form-label">Expected Monthly Units Sold</label><input class="form-control fin-in" type="number" min="1" name="expected_sales_volume" value="{{ inp.expected_sales_volume or 120 }}" /></div>
+      <div style="grid-column:1 / -1;display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="saveFinancialModel()">Save Model &amp; Exportable Report</button>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <div class="grid grid-2" style="margin-bottom:1rem;">
+      <div class="kpi-card"><div class="kpi-label">Monthly Revenue (Forecast)</div><div class="kpi-value" id="o-rev">₹0</div><div class="kpi-sub">Price × Units Sold</div></div>
+      <div class="kpi-card"><div class="kpi-label">Monthly Expenses</div><div class="kpi-value" id="o-exp">₹0</div><div class="kpi-sub" id="o-cost-split">Fixed + Variable</div></div>
+      <div class="kpi-card"><div class="kpi-label">Monthly Net Profit</div><div class="kpi-value" id="o-prof">₹0</div><div class="kpi-sub" id="o-margin">Margin: 0%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Break-Even Quantity</div><div class="kpi-value" id="o-be">0 units</div><div class="kpi-sub">Fixed / (Price − Var/Unit)</div></div>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Break-Even Analysis Chart (Units vs ₹)</h3>
+      <div id="fc-breakeven" class="chart-box"></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:1.25rem;">
+  <div class="card"><h3 class="card-title">1-Year Revenue vs Expenses Forecast</h3><div id="fc-rev-exp" class="chart-box"></div></div>
+  <div class="card"><h3 class="card-title">1-Year Monthly Profit Forecast</h3><div id="fc-profit" class="chart-box"></div></div>
+  <div class="card"><h3 class="card-title">Cumulative Cash Flow (12 Months)</h3><div id="fc-cashflow" class="chart-box"></div></div>
+  <div class="card"><h3 class="card-title">3-Year Revenue &amp; Profit Projection (Forecast)</h3><div id="fc-3y" class="chart-box"></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const sid = {{ active_startup.id if active_startup else 'null' }};
+function getInputs() {
+  return Object.fromEntries(new FormData(document.getElementById("fin-form")).entries());
+}
+function recalc() {
+  const inp = getInputs();
+  const init = Number(inp.initial_investment || 0), equip = Number(inp.equipment_costs || 0);
+  const fixed = Number(inp.rent || 0) + Number(inp.employee_salaries || 0) + Number(inp.marketing_costs || 0) + Number(inp.other_expenses || 0);
+  const varTot = Number(inp.raw_material_costs || 0);
+  const price = Number(inp.selling_price || 0), units = Number(inp.expected_sales_volume || 0);
+  const varUnit = units > 0 ? varTot / units : 0;
+  const rev = price * units;
+  const exp = fixed + varTot;
+  const prof = rev - exp;
+  const margin = rev > 0 ? (prof / rev) * 100 : 0;
+  const contrib = price - varUnit;
+  const be = contrib > 0 ? (fixed / contrib) : null;
+
+  document.getElementById("o-rev").textContent = "₹" + Math.round(rev).toLocaleString("en-IN");
+  document.getElementById("o-exp").textContent = "₹" + Math.round(exp).toLocaleString("en-IN");
+  document.getElementById("o-cost-split").textContent = `Fixed ₹${Math.round(fixed).toLocaleString("en-IN")} + Var ₹${Math.round(varTot).toLocaleString("en-IN")}`;
+  document.getElementById("o-prof").textContent = "₹" + Math.round(prof).toLocaleString("en-IN");
+  document.getElementById("o-prof").style.color = prof >= 0 ? "var(--success)" : "var(--danger)";
+  document.getElementById("o-margin").textContent = `Margin: ${margin.toFixed(1)}%`;
+  document.getElementById("o-be").textContent = be !== null ? `${Math.ceil(be)} units/mo` : "N/A (Price <= Var Cost)";
+
+  // 1-Year Monthly Ramp
+  const m1y = [];
+  let cumCash = -(init + equip);
+  for (let m = 1; m <= 12; m++) {
+    const r = 0.70 + 0.04 * (m - 1);
+    const mu = units * r;
+    const mr = price * mu;
+    const me = fixed + varUnit * mu;
+    const mp = mr - me;
+    cumCash += mp;
+    m1y.push({ month: "M" + m, revenue: Math.round(mr), expenses: Math.round(me), profit: Math.round(mp), cash: Math.round(cumCash) });
+  }
+  const y3 = [1, 2, 3].map((yr, i) => {
+    const mult = [1.0, 1.25, 1.55][i];
+    const yrRev = rev * 12 * mult;
+    const yrExp = fixed * 12 * (1 + 0.1 * i) + varTot * 12 * mult;
+    return { year: "Year " + yr, revenue: Math.round(yrRev), expenses: Math.round(yrExp), profit: Math.round(yrRev - yrExp) };
+  });
+
+  // Break-even curve
+  const maxU = Math.max(20, Math.ceil((be || units || 50) * 1.8));
+  const bePts = [];
+  for (let step = 0; step <= 8; step++) {
+    const u = Math.round((maxU * step) / 8);
+    bePts.push({ units: u + "u", revenue: Math.round(price * u), cost: Math.round(fixed + varUnit * u) });
+  }
+
+  SarthiCharts.line("fc-breakeven", bePts, { labelKey: "units", prefix: "₹", series: [{ key: "revenue", name: "Revenue", color: "#16A36A" }, { key: "cost", name: "Total Cost", color: "#D94E34" }] });
+  SarthiCharts.line("fc-rev-exp", m1y, { labelKey: "month", prefix: "₹", series: [{ key: "revenue", name: "Revenue", color: "#2457D6" }, { key: "expenses", name: "Expenses", color: "#F28C28" }] });
+  SarthiCharts.bar("fc-profit", m1y, { labelKey: "month", valueKey: "profit", prefix: "₹", color: "#16A36A" });
+  SarthiCharts.line("fc-cashflow", m1y, { labelKey: "month", prefix: "₹", series: [{ key: "cash", name: "Cumulative Cash Flow", color: "#101B35" }] });
+  SarthiCharts.bar("fc-3y", y3, { labelKey: "year", valueKey: "revenue", prefix: "₹", color: "#2457D6" });
+}
+document.querySelectorAll(".fin-in").forEach(el => el.addEventListener("input", recalc));
+async function saveFinancialModel() {
+  const inp = getInputs();
+  await Sarthi.api("/api/financials/save", "POST", { startup_id: sid, model_name: inp.model_name, inputs: inp });
+  Sarthi.toast("Financial forecast saved to your Reports Library!");
+}
+recalc();
+</script>
+{% endblock %}

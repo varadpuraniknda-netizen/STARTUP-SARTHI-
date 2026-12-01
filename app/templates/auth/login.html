@@ -1,0 +1,55 @@
+{% extends "base_public.html" %}
+{% block title %}Login — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:460px;">
+    <div class="card">
+      <h1 style="margin:0 0 0.35rem;font-size:1.5rem;color:var(--navy);">Welcome Back</h1>
+      <p style="color:var(--muted);font-size:0.9rem;margin:0 0 1.25rem;">Sign in to your Startup Sarthi workspace.</p>
+      <div id="login-alert"></div>
+      <form id="login-form">
+        <div class="form-group"><label class="form-label">Email Address</label><input class="form-control" type="email" name="email" required /></div>
+        <div class="form-group"><label class="form-label">Password</label><input class="form-control" type="password" name="password" required /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Login</button>
+      </form>
+      <div style="display:flex;justify-content:space-between;margin-top:0.9rem;font-size:0.85rem;">
+        <a href="/auth/forgot-password">Forgot password?</a>
+        <a href="/auth/signup">Create free account</a>
+      </div>
+
+      {% if enable_demo %}
+      <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);">
+        <span class="badge badge-amber" style="margin-bottom:0.5rem;">Demo Mode (Sample Accounts)</span>
+        <p style="font-size:0.8rem;color:var(--muted);margin:0 0 0.65rem;">Explore Startup Sarthi instantly using pre-configured sample accounts:</p>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="demoLogin('user')">Demo Founder Login</button>
+          <button type="button" class="btn btn-navy btn-sm" onclick="demoLogin('admin')">Admin Preview Login</button>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    const res = await Sarthi.api("/api/auth/login", "POST", Object.fromEntries(fd.entries()));
+    window.location.href = res.redirect;
+  } catch (err) {
+    document.getElementById("login-alert").innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+  }
+});
+async function demoLogin(role) {
+  try {
+    const res = await Sarthi.api("/api/auth/demo-login", "POST", { role });
+    window.location.href = res.redirect;
+  } catch (err) {
+    document.getElementById("login-alert").innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+  }
+}
+</script>
+{% endblock %}

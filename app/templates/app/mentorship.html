@@ -1,0 +1,112 @@
+{% extends "base_app.html" %}
+{% block title %}Mentorship Directory — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Mentorship &amp; Consultation Requests{% endblock %}
+{% block content %}
+<div class="alert alert-info">
+  <strong>Mentor Verification Policy:</strong> Only mentors verified by Startup Sarthi administrators display a <span class="badge badge-green">Verified Mentor</span> badge. Sample mentor slots awaiting verification are clearly marked and do not simulate live sessions.
+</div>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header">
+    <h2 class="card-title">Browse Mentors</h2>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <input class="form-control" id="m-q" style="width:200px;padding:0.4rem 0.65rem;" placeholder="Search expertise..." oninput="filterMentors()" />
+      <input class="form-control" id="m-ind" style="width:160px;padding:0.4rem 0.65rem;" placeholder="Filter industry..." oninput="filterMentors()" />
+    </div>
+  </div>
+  <div class="grid grid-3" id="mentor-grid">
+    {% for m in mentors %}
+      <div class="card mentor-card" data-text="{{ (m.name + ' ' + m.expertise + ' ' + m.industry)|lower }}" data-ind="{{ m.industry|lower }}" style="box-shadow:none;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+          <h3 class="card-title">{{ m.name }}</h3>
+          {% if m.is_verified %}
+            <span class="badge badge-green">Verified Mentor</span>
+          {% else %}
+            <span class="badge badge-amber">Sample / Pending</span>
+          {% endif %}
+        </div>
+        <div style="font-size:0.82rem;color:var(--muted);margin:0.25rem 0 0.5rem;">{{ m.industry }} · {{ m.experience_years }} yrs exp · {{ m.background }}</div>
+        <p style="font-size:0.84rem;margin:0.35rem 0;"><strong>Expertise:</strong> {{ m.expertise }}</p>
+        <p style="font-size:0.84rem;color:var(--muted);margin:0.35rem 0;">{{ m.biography }}</p>
+        <div style="font-size:0.8rem;color:var(--navy);margin:0.5rem 0;">Availability: {{ m.availability }}</div>
+        <button class="btn btn-primary btn-sm" onclick="openReq({{ m.id }}, '{{ m.name|e }}')">Request Consultation</button>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="req-modal" class="card" style="display:none;margin-bottom:1.25rem;border:2px solid var(--blue);">
+  <div class="card-header"><h3 class="card-title" id="req-title">Request Consultation</h3><button class="btn btn-outline btn-sm" onclick="document.getElementById('req-modal').style.display='none'">Close</button></div>
+  <form id="req-form">
+    <input type="hidden" name="mentor_id" id="req-mentor-id" />
+    <input type="hidden" name="startup_id" value="{{ active_startup.id if active_startup else '' }}" />
+    <div class="form-group"><label class="form-label">Topic *</label><input class="form-control" name="topic" required placeholder="e.g. Pricing strategy & validation plan" /></div>
+    <div class="form-group"><label class="form-label">Your Questions / Context *</label><textarea class="form-control" name="message" required placeholder="Share your startup context and specific questions..."></textarea></div>
+    <button type="submit" class="btn btn-accent">Submit Request</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Your Consultation Requests ({{ mentor_requests|length }})</h2></div>
+  {% if mentor_requests %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Mentor</th><th>Topic</th><th>Status</th><th>Date</th><th>Feedback</th></tr></thead>
+        <tbody>
+          {% for r in mentor_requests %}
+            <tr>
+              <td><strong>{{ r.mentor_name }}</strong><div style="font-size:0.78rem;color:var(--muted);">{{ r.expertise }}</div></td>
+              <td>{{ r.topic }}<div style="font-size:0.8rem;color:var(--muted);">{{ r.message }}</div></td>
+              <td><span class="badge">{{ r.status }}</span></td>
+              <td>{{ r.created_at[:10] }}</td>
+              <td>
+                {% if r.feedback_rating %}
+                  Rated {{ r.feedback_rating }}/5
+                {% else %}
+                  <button class="btn btn-outline btn-sm" onclick="rateReq({{ r.id }})">Add Feedback</button>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color:var(--muted);font-size:0.9rem;">No consultation requests submitted yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function filterMentors() {
+  const q = document.getElementById("m-q").value.toLowerCase();
+  const ind = document.getElementById("m-ind").value.toLowerCase();
+  document.querySelectorAll(".mentor-card").forEach(el => {
+    const okQ = !q || el.dataset.text.includes(q);
+    const okI = !ind || el.dataset.ind.includes(ind);
+    el.style.display = (okQ && okI) ? "block" : "none";
+  });
+}
+function openReq(id, name) {
+  document.getElementById("req-mentor-id").value = id;
+  document.getElementById("req-title").textContent = "Request Consultation with " + name;
+  document.getElementById("req-modal").style.display = "block";
+  window.scrollTo({ top: document.getElementById("req-modal").offsetTop - 80, behavior: "smooth" });
+}
+document.getElementById("req-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await Sarthi.api("/api/mentors/request", "POST", Object.fromEntries(new FormData(e.target).entries()));
+    Sarthi.toast("Consultation request submitted!");
+    setTimeout(() => window.location.reload(), 400);
+  } catch (err) { Sarthi.toast(err.message, true); }
+});
+async function rateReq(id) {
+  const rating = prompt("Rate session experience (1-5):", "5");
+  if (!rating) return;
+  const comment = prompt("Brief feedback comment:", "Helpful guidance.");
+  await Sarthi.api(`/api/mentors/request/${id}/feedback`, "POST", { rating: Number(rating), comment: comment || "" });
+  window.location.reload();
+}
+</script>
+{% endblock %}

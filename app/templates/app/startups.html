@@ -1,0 +1,125 @@
+{% extends "base_app.html" %}
+{% block title %}My Startups — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}My Startups{% endblock %}
+{% block content %}
+<div class="grid grid-2" style="align-items:start;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title" id="form-title">Create New Startup Project</h2></div>
+    <form id="startup-form">
+      <input type="hidden" name="id" id="st-id" />
+      <div class="grid grid-2">
+        <div class="form-group"><label class="form-label">Startup Name *</label><input class="form-control" name="name" id="st-name" required placeholder="e.g. AgriPulse Tech" /></div>
+        <div class="form-group"><label class="form-label">Industry *</label><input class="form-control" name="industry" id="st-industry" required placeholder="e.g. EdTech, FinTech, Retail" /></div>
+        <div class="form-group"><label class="form-label">Business Category</label><input class="form-control" name="business_category" id="st-cat" value="B2C / Digital" /></div>
+        <div class="form-group"><label class="form-label">Product or Service</label><input class="form-control" name="product_or_service" id="st-prod" value="SaaS Web & Mobile App" /></div>
+        <div class="form-group"><label class="form-label">Location *</label><input class="form-control" name="location" id="st-loc" required value="{{ user.preferred_location or 'Bengaluru' }}" /></div>
+        <div class="form-group"><label class="form-label">Estimated Investment (₹)</label><input class="form-control" type="number" min="0" step="1000" name="estimated_investment" id="st-inv" value="250000" /></div>
+        <div class="form-group">
+          <label class="form-label">Current Stage</label>
+          <select class="form-control" name="current_stage" id="st-stage">
+            {% for opt in ['Just an idea', 'Research stage', 'Planning stage', 'MVP development', 'Already launched'] %}
+              <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Project Status</label>
+          <select class="form-control" name="status" id="st-status">
+            {% for opt in ['Active', 'Paused', 'Completed', 'Archived'] %}
+              <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Target Customers</label><input class="form-control" name="target_customers" id="st-cust" placeholder="e.g. Small retail kirana owners in Tier-2 cities" /></div>
+      <div class="form-group"><label class="form-label">Business Description *</label><textarea class="form-control" name="business_description" id="st-desc" required placeholder="Describe what problem your startup solves and how..."></textarea></div>
+      <div style="display:flex;gap:0.65rem;">
+        <button type="submit" class="btn btn-primary" id="st-submit-btn">Save Startup Project</button>
+        <button type="button" class="btn btn-outline" onclick="resetForm()">Clear</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Your Startup Projects ({{ startups|length }})</h2></div>
+    {% if startups %}
+      <div style="display:grid;gap:0.85rem;">
+        {% for st in startups %}
+          <div style="border:1px solid var(--border);border-radius:10px;padding:0.95rem;{% if active_startup and active_startup.id == st.id %}border-color:var(--blue);background:#FAFCFF;{% endif %}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+              <div>
+                <strong style="color:var(--navy);font-size:1rem;">{{ st.name }}</strong>
+                <div style="font-size:0.82rem;color:var(--muted);">{{ st.industry }} · {{ st.location }} · {{ st.current_stage }}</div>
+              </div>
+              <span class="badge {% if st.status == 'Active' %}badge-green{% else %}badge-gray{% endif %}">{{ st.status }}</span>
+            </div>
+            <p style="font-size:0.86rem;color:var(--text);margin:0.5rem 0;">{{ st.business_description }}</p>
+            <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.65rem;">Est. Investment: {{ st.estimated_investment|fmt_inr }} · Created: {{ st.created_at[:10] }}</div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="Sarthi.switchStartup({{ st.id }})">Select Project</button>
+              <button class="btn btn-outline btn-sm" onclick='editStartup({{ st | tojson }})'>Edit</button>
+              <a href="/app/reports" class="btn btn-outline btn-sm">Reports</a>
+              <button class="btn btn-danger btn-sm" onclick="deleteStartup({{ st.id }}, '{{ st.name|e }}')">Delete</button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--muted);font-size:0.9rem;">No startup projects created yet. Add your first startup on the left.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function editStartup(st) {
+  document.getElementById("form-title").textContent = "Edit Startup: " + st.name;
+  document.getElementById("st-id").value = st.id;
+  document.getElementById("st-name").value = st.name;
+  document.getElementById("st-industry").value = st.industry;
+  document.getElementById("st-cat").value = st.business_category;
+  document.getElementById("st-prod").value = st.product_or_service;
+  document.getElementById("st-loc").value = st.location;
+  document.getElementById("st-inv").value = st.estimated_investment || 0;
+  document.getElementById("st-stage").value = st.current_stage;
+  document.getElementById("st-status").value = st.status;
+  document.getElementById("st-cust").value = st.target_customers;
+  document.getElementById("st-desc").value = st.business_description;
+  document.getElementById("st-submit-btn").textContent = "Update Startup";
+}
+function resetForm() {
+  document.getElementById("startup-form").reset();
+  document.getElementById("st-id").value = "";
+  document.getElementById("form-title").textContent = "Create New Startup Project";
+  document.getElementById("st-submit-btn").textContent = "Save Startup Project";
+}
+document.getElementById("startup-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  const id = payload.id;
+  delete payload.id;
+  try {
+    if (id) {
+      await Sarthi.api("/api/startups/" + id, "PUT", payload);
+      Sarthi.toast("Startup project updated!");
+    } else {
+      await Sarthi.api("/api/startups", "POST", payload);
+      Sarthi.toast("Startup project created!");
+    }
+    setTimeout(() => window.location.reload(), 450);
+  } catch (err) {
+    Sarthi.toast(err.message, true);
+  }
+});
+async function deleteStartup(id, name) {
+  if (!confirm(`Delete startup "${name}" and all its linked reports/tasks?`)) return;
+  try {
+    await Sarthi.api("/api/startups/" + id, "DELETE");
+    Sarthi.toast("Startup deleted.");
+    setTimeout(() => window.location.reload(), 400);
+  } catch (err) {
+    Sarthi.toast(err.message, true);
+  }
+}
+</script>
+{% endblock %}

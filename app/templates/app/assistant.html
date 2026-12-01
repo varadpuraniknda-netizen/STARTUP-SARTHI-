@@ -1,0 +1,112 @@
+{% extends "base_app.html" %}
+{% block title %}AI Startup &amp; Research Assistant — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}AI Startup &amp; Dataset Research Assistant{% endblock %}
+{% block content %}
+<div class="grid grid-3" style="align-items:start;">
+  <div class="card" style="grid-column:span 2;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Startup Sarthi AI Assistant</h2>
+        <div style="font-size:0.8rem;color:var(--muted);">
+          Context: <strong>{{ active_startup.name if active_startup else 'General Founder Mode' }}</strong> · Grounded in 5,006 historical Indian funding records
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="clearChat()">Clear History</button>
+    </div>
+
+    <div id="chat-log" style="height:430px;overflow-y:auto;padding:0.85rem;background:#F8FAFC;border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;gap:0.75rem;margin-bottom:0.85rem;">
+      {% if not history %}
+        <div style="background:var(--white);border:1px solid var(--border);padding:0.85rem;border-radius:10px;font-size:0.9rem;">
+          <strong>Startup Sarthi Assistant:</strong> Ask me anything about your startup project or the 5,006-record Indian Startup Funding dataset (2015–2026). I clearly separate verified dataset facts from general estimates and assumptions.
+        </div>
+      {% endif %}
+      {% for msg in history %}
+        <div style="align-self:{% if msg.role == 'user' %}flex-end{% else %}flex-start{% endif %};max-width:85%;padding:0.75rem 0.95rem;border-radius:10px;font-size:0.88rem;white-space:pre-wrap;{% if msg.role == 'user' %}background:var(--blue);color:#FFFFFF;{% else %}background:#FFFFFF;border:1px solid var(--border);color:var(--text);{% endif %}">{{ msg.message }}</div>
+      {% endfor %}
+    </div>
+
+    <form id="chat-form" style="display:flex;gap:0.5rem;">
+      <input class="form-control" id="chat-input" placeholder="Ask about your startup, investment, competitors, or dataset insights..." required />
+      <button type="submit" class="btn btn-primary" id="chat-send">Send</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:0.65rem;">Suggested Prompts</h3>
+    <div style="display:grid;gap:0.45rem;">
+      {% set prompts = [
+        "Which sectors have the most recorded funding activity?",
+        "Show startups in the automobile sector.",
+        "Which startups received Series A funding?",
+        "Which cities have the highest startup activity?",
+        "Which investors appear most frequently in this dataset?",
+        "Show companies similar to my startup idea.",
+        "How do I start this business and what should I do next?",
+        "How much investment is required and how do I calculate break-even?"
+      ] %}
+      {% for p in prompts %}
+        <button type="button" class="btn btn-outline btn-sm" style="justify-content:flex-start;text-align:left;white-space:normal;" onclick="askPrompt('{{ p|e }}')">{{ p }}</button>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const sid = {{ active_startup.id if active_startup else 'null' }};
+const log = document.getElementById("chat-log");
+log.scrollTop = log.scrollHeight;
+
+function appendBubble(role, text, extra) {
+  const div = document.createElement("div");
+  div.style.cssText = role === "user"
+    ? "align-self:flex-end;max-width:85%;padding:0.75rem 0.95rem;border-radius:10px;font-size:0.88rem;white-space:pre-wrap;background:var(--blue);color:#FFFFFF;"
+    : "align-self:flex-start;max-width:85%;padding:0.75rem 0.95rem;border-radius:10px;font-size:0.88rem;white-space:pre-wrap;background:#FFFFFF;border:1px solid var(--border);color:var(--text);";
+  div.textContent = text;
+  if (extra && extra.recommended_modules && extra.recommended_modules.length) {
+    const links = document.createElement("div");
+    links.style.cssText = "margin-top:0.5rem;display:flex;gap:0.4rem;flex-wrap:wrap;";
+    extra.recommended_modules.forEach(m => {
+      const a = document.createElement("a");
+      a.href = m.url; a.className = "badge"; a.textContent = m.label + " →";
+      links.appendChild(a);
+    });
+    div.appendChild(links);
+  }
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function sendMessage(q) {
+  appendBubble("user", q);
+  const btn = document.getElementById("chat-send");
+  btn.disabled = true; btn.textContent = "Thinking...";
+  try {
+    const res = await Sarthi.api("/api/assistant/chat", "POST", { question: q, startup_id: sid });
+    appendBubble("assistant", res.response.reply, res.response);
+  } catch (err) {
+    appendBubble("assistant", "Error: " + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "Send";
+  }
+}
+
+document.getElementById("chat-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const inp = document.getElementById("chat-input");
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = "";
+  sendMessage(q);
+});
+
+function askPrompt(p) {
+  sendMessage(p);
+}
+
+async function clearChat() {
+  await Sarthi.api("/api/assistant/clear", "POST");
+  window.location.reload();
+}
+</script>
+{% endblock %}

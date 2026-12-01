@@ -1,0 +1,105 @@
+{% extends "base_app.html" %}
+{% block title %}AI Market Research — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}AI Market Research &amp; Historical Sector Intelligence{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header"><h2 class="card-title">Generate Market Research</h2></div>
+  {% if not active_startup %}
+    <div class="alert alert-warn">Please <a href="/app/startups">create or select a startup project</a> first so reports stay linked.</div>
+  {% else %}
+    <form id="mr-form" class="grid grid-3" style="gap:0.85rem;">
+      <input type="hidden" name="startup_id" value="{{ active_startup.id }}" />
+      <div><label class="form-label">Country</label><input class="form-control" name="country" value="India" /></div>
+      <div><label class="form-label">State</label><input class="form-control" name="state" placeholder="e.g. Karnataka, Maharashtra" /></div>
+      <div>
+        <label class="form-label">City</label>
+        <input class="form-control" name="city" list="city-list" value="{{ active_startup.location }}" />
+        <datalist id="city-list">{% for c in filters.cities %}<option value="{{ c }}">{% endfor %}</datalist>
+      </div>
+      <div>
+        <label class="form-label">Industry / Sector *</label>
+        <input class="form-control" name="industry" list="sec-list" required value="{{ active_startup.industry }}" />
+        <datalist id="sec-list">{% for s in filters.sectors %}<option value="{{ s }}">{% endfor %}</datalist>
+      </div>
+      <div style="grid-column:span 2;"><label class="form-label">Customer Segment</label><input class="form-control" name="customer_segment" value="{{ active_startup.target_customers }}" /></div>
+      <div><button type="submit" class="btn btn-primary" id="mr-btn">Generate Market Research</button></div>
+    </form>
+  {% endif %}
+</div>
+
+{% if saved_research %}
+  {% set latest = saved_research[0] %}
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-header">
+      <h2 class="card-title">Market Research: {{ latest.industry }} ({{ latest.city or latest.country }})</h2>
+      <span class="badge">{{ latest.created_at[:10] }}</span>
+    </div>
+    <p style="font-size:0.92rem;"><strong>Industry Overview:</strong> {{ latest.research.industry_overview }}</p>
+    <p style="font-size:0.9rem;"><strong>Target Customers:</strong> {{ latest.research.target_customers }}</p>
+    <p style="font-size:0.9rem;"><strong>Customer Behaviour:</strong> {{ latest.research.customer_behaviour }}</p>
+    <p style="font-size:0.9rem;"><strong>Regional Opportunity:</strong> {{ latest.research.regional_opportunities }}</p>
+
+    <div class="alert alert-warn" style="margin-top:0.85rem;">
+      <strong>TAM / SAM / SOM Framework ({{ latest.research.tam_sam_som.data_status }}):</strong><br>
+      TAM: {{ latest.research.tam_sam_som.tam_note }}<br>
+      SAM: {{ latest.research.tam_sam_som.sam_note }}<br>
+      SOM: {{ latest.research.tam_sam_som.som_note }}
+    </div>
+
+    {% if latest.research.yearly_trend %}
+      <h3 class="card-title" style="margin:1rem 0 0.5rem;">Historical Sector Funding Trend (Dataset 2015–2026)</h3>
+      <div id="mr-trend-chart" class="chart-box"></div>
+    {% endif %}
+
+    {% if latest.research.sample_companies %}
+      <h3 class="card-title" style="margin:1rem 0 0.5rem;">Recorded Startups in Matching Sector</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Company</th><th>City</th><th>Stage</th><th>Amount</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for sc in latest.research.sample_companies %}
+              <tr>
+                <td><a href="/app/directory/{{ sc.company_name|urlencode }}"><strong>{{ sc.company_name }}</strong></a></td>
+                <td>{{ sc.city or 'N/A' }}</td>
+                <td>{{ sc.stage }}</td>
+                <td>{{ sc.amount_usd|fmt_usd }}</td>
+                <td>{{ sc.announced_date }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <h3 class="card-title" style="margin:1rem 0 0.5rem;">Sources &amp; Dates</h3>
+    <ul style="font-size:0.84rem;padding-left:1.2rem;">
+      {% for src in latest.sources %}
+        <li><a href="{{ src.url }}" target="_blank" rel="noopener">{{ src.title }} ↗</a> — Published: {{ src.published_date }} · Accessed: {{ src.accessed_date }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const mrForm = document.getElementById("mr-form");
+if (mrForm) {
+  mrForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("mr-btn");
+    btn.disabled = true; btn.textContent = "Generating...";
+    try {
+      await Sarthi.api("/api/market-research/generate", "POST", Object.fromEntries(new FormData(e.target).entries()));
+      Sarthi.toast("Market research generated and saved!");
+      setTimeout(() => window.location.reload(), 400);
+    } catch (err) {
+      Sarthi.toast(err.message, true);
+      btn.disabled = false; btn.textContent = "Generate Market Research";
+    }
+  });
+}
+{% if saved_research and saved_research[0].research.yearly_trend %}
+SarthiCharts.bar("mr-trend-chart", {{ saved_research[0].research.yearly_trend | tojson }}, { labelKey: "year", valueKey: "rounds", color: "#2457D6" });
+{% endif %}
+</script>
+{% endblock %}

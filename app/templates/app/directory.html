@@ -1,0 +1,165 @@
+{% extends "base_app.html" %}
+{% block title %}Startup Directory — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Searchable Indian Startup Directory{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header">
+    <h2 class="card-title">Search &amp; Filter Historical Funding Rounds</h2>
+    <span class="badge badge-gray" id="dir-count">Loading...</span>
+  </div>
+  <form id="dir-filter-form" class="grid grid-4" style="gap:0.75rem;">
+    <div><label class="form-label">Search Name / Sector / Investor</label><input class="form-control" id="f-q" placeholder="e.g. Flipkart, FinTech, Sequoia" /></div>
+    <div>
+      <label class="form-label">Sector</label>
+      <select class="form-control" id="f-sector"><option value="">All Sectors</option>{% for s in filters.sectors %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>
+    </div>
+    <div>
+      <label class="form-label">City</label>
+      <select class="form-control" id="f-city"><option value="">All Cities</option>{% for c in filters.cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+    </div>
+    <div>
+      <label class="form-label">Funding Year</label>
+      <select class="form-control" id="f-year"><option value="">All Years</option>{% for y in filters.years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}</select>
+    </div>
+    <div>
+      <label class="form-label">Funding Stage</label>
+      <select class="form-control" id="f-stage"><option value="">All Stages</option>{% for st in filters.stages %}<option value="{{ st }}">{{ st }}</option>{% endfor %}</select>
+    </div>
+    <div>
+      <label class="form-label">Amount Disclosure</label>
+      <select class="form-control" id="f-disc">
+        <option value="all">All Rounds</option>
+        <option value="disclosed">Disclosed Amount Only</option>
+        <option value="undisclosed">Undisclosed Only</option>
+      </select>
+    </div>
+    <div><label class="form-label">Min Amount (USD)</label><input class="form-control" type="number" id="f-min" placeholder="e.g. 100000" /></div>
+    <div>
+      <label class="form-label">Sort By</label>
+      <div style="display:flex;gap:0.4rem;">
+        <select class="form-control" id="f-sort">
+          <option value="announced_date">Date</option>
+          <option value="amount_usd">Funding Amount</option>
+          <option value="company_name">Startup Name</option>
+          <option value="founded_year">Founded Year</option>
+        </select>
+        <select class="form-control" id="f-dir" style="width:95px;">
+          <option value="desc">Desc</option>
+          <option value="asc">Asc</option>
+        </select>
+      </div>
+    </div>
+    <div style="grid-column:1 / -1;display:flex;gap:0.5rem;">
+      <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="resetDir()">Reset</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Startup</th><th>Sector</th><th>City</th><th>Founded</th><th>Stage</th><th>Amount (USD)</th><th>Lead Investor</th><th>Date</th><th>Sources</th>
+        </tr>
+      </thead>
+      <tbody id="dir-tbody">
+        <tr><td colspan="9" style="text-align:center;color:var(--muted);">Loading dataset records...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;flex-wrap:wrap;gap:0.5rem;">
+    <div id="dir-page-info" style="font-size:0.85rem;color:var(--muted);"></div>
+    <div style="display:flex;gap:0.5rem;">
+      <button class="btn btn-outline btn-sm" id="btn-prev" onclick="changePage(-1)">← Previous</button>
+      <button class="btn btn-outline btn-sm" id="btn-next" onclick="changePage(1)">Next →</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentPage = 1;
+let totalPages = 1;
+
+function fmtUsd(v) {
+  if (v === null || v === undefined) return '<span class="badge badge-gray">Undisclosed</span>';
+  if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
+  if (v >= 1e3) return "$" + (v / 1e3).toFixed(1) + "K";
+  return "$" + Number(v).toLocaleString();
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+async function loadDirectory(page = 1) {
+  currentPage = page;
+  const params = new URLSearchParams({
+    q: document.getElementById("f-q").value,
+    sector: document.getElementById("f-sector").value,
+    city: document.getElementById("f-city").value,
+    year: document.getElementById("f-year").value,
+    stage: document.getElementById("f-stage").value,
+    disclosure: document.getElementById("f-disc").value,
+    min_amount: document.getElementById("f-min").value,
+    sort_by: document.getElementById("f-sort").value,
+    sort_dir: document.getElementById("f-dir").value,
+    page: String(page),
+    page_size: "25",
+  });
+  const tbody = document.getElementById("dir-tbody");
+  tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);">Loading...</td></tr>`;
+  try {
+    const res = await Sarthi.api("/api/research/directory?" + params.toString());
+    totalPages = res.total_pages;
+    document.getElementById("dir-count").textContent = `${res.total.toLocaleString()} records`;
+    document.getElementById("dir-page-info").textContent = `Page ${res.page} of ${res.total_pages}`;
+    document.getElementById("btn-prev").disabled = res.page <= 1;
+    document.getElementById("btn-next").disabled = res.page >= res.total_pages;
+
+    if (!res.items.length) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);">No matching startup records found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = res.items.map(r => `
+      <tr>
+        <td><a href="/app/directory/${encodeURIComponent(r.company_name)}"><strong>${esc(r.company_name)}</strong></a><div style="font-size:0.75rem;color:var(--muted);">${esc(r.company_domain || "")}</div></td>
+        <td>${esc(r.sector || "N/A")}</td>
+        <td>${esc(r.city || "N/A")}</td>
+        <td>${r.founded_year ?? "N/A"}</td>
+        <td><span class="badge">${esc(r.stage || "Undisclosed")}</span></td>
+        <td><strong>${fmtUsd(r.amount_usd)}</strong><div style="font-size:0.73rem;color:var(--muted);">${esc(r.amount_status || "")}</div></td>
+        <td>${esc(r.lead_investor || "Undisclosed")}</td>
+        <td>${esc(r.announced_date || "")}</td>
+        <td>
+          ${r.news_url ? `<a href="${esc(r.news_url)}" target="_blank" rel="noopener">News ↗</a> ` : ""}
+          ${r.fliar_profile_url ? `<a href="${esc(r.fliar_profile_url)}" target="_blank" rel="noopener">Profile ↗</a>` : ""}
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="9" style="color:var(--danger);">${esc(err.message)}</td></tr>`;
+  }
+}
+
+function changePage(delta) {
+  const next = currentPage + delta;
+  if (next >= 1 && next <= totalPages) loadDirectory(next);
+}
+
+function resetDir() {
+  document.getElementById("dir-filter-form").reset();
+  loadDirectory(1);
+}
+
+document.getElementById("dir-filter-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  loadDirectory(1);
+});
+
+loadDirectory(1);
+</script>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base_app.html" %}
+{% block title %}Startup Roadmap — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}10-Stage Startup Roadmap Tracker{% endblock %}
+{% block content %}
+{% if not active_startup %}
+  <div class="alert alert-warn">Please <a href="/app/startups">create or select a startup project</a> first.</div>
+{% else %}
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Roadmap for {{ active_startup.name }}</h2>
+      <span style="font-size:0.84rem;color:var(--muted);">{{ tasks|selectattr('completed')|list|length }} of {{ tasks|length }} tasks completed</span>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <button class="btn btn-accent btn-sm" onclick="genRoadmap()">Generate Starter Tasks</button>
+      <button class="btn btn-outline btn-sm" onclick="setView('timeline')">Timeline View</button>
+      <button class="btn btn-outline btn-sm" onclick="setView('kanban')">Kanban View</button>
+    </div>
+  </div>
+  <form id="task-form" class="grid grid-4" style="gap:0.75rem;">
+    <input type="hidden" name="startup_id" value="{{ active_startup.id }}" />
+    <div>
+      <label class="form-label">Stage</label>
+      <select class="form-control" name="stage">{% for st in stages %}<option value="{{ st }}">{{ st }}</option>{% endfor %}</select>
+    </div>
+    <div><label class="form-label">Task Title *</label><input class="form-control" name="title" required placeholder="e.g. Interview 10 customers" /></div>
+    <div>
+      <label class="form-label">Priority</label>
+      <select class="form-control" name="priority"><option>High</option><option selected>Medium</option><option>Low</option></select>
+    </div>
+    <div><label class="form-label">Due Date</label><input class="form-control" type="date" name="due_date" /></div>
+    <div style="grid-column:span 2;"><label class="form-label">Description / Notes</label><input class="form-control" name="description" placeholder="Action details..." /></div>
+    <div style="display:flex;align-items:flex-end;gap:0.5rem;">
+      <label style="font-size:0.82rem;display:flex;align-items:center;gap:0.35rem;margin-bottom:0.55rem;"><input type="checkbox" name="reminder_enabled" /> Reminder</label>
+      <button type="submit" class="btn btn-primary btn-sm">Add Task</button>
+    </div>
+  </form>
+</div>
+
+<div id="view-timeline" class="grid" style="gap:0.75rem;">
+  {% for st in stages %}
+    {% set stage_tasks = tasks|selectattr('stage', 'equalto', st)|list %}
+    <div class="card">
+      <div class="card-header" style="margin-bottom:0.5rem;">
+        <h3 class="card-title">{{ loop.index }}. {{ st }}</h3>
+        <span class="badge {% if stage_tasks and (stage_tasks|selectattr('completed')|list|length == stage_tasks|length) %}badge-green{% else %}badge-gray{% endif %}">
+          {{ stage_tasks|selectattr('completed')|list|length }}/{{ stage_tasks|length }} done
+        </span>
+      </div>
+      {% if stage_tasks %}
+        <div style="display:grid;gap:0.5rem;">
+          {% for t in stage_tasks %}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding:0.6rem 0.75rem;border:1px solid var(--border);border-radius:8px;flex-wrap:wrap;">
+              <label style="display:flex;align-items:center;gap:0.55rem;cursor:pointer;flex:1;">
+                <input type="checkbox" {% if t.completed %}checked{% endif %} onchange="toggleTask({{ t.id }}, this.checked)" />
+                <span style="{% if t.completed %}text-decoration:line-through;color:var(--muted);{% endif %}"><strong>{{ t.title }}</strong> {% if t.description %}— <span style="font-size:0.82rem;color:var(--muted);">{{ t.description }}</span>{% endif %}</span>
+              </label>
+              <div style="display:flex;align-items:center;gap:0.45rem;">
+                {% if t.due_date %}<span class="badge badge-gray">{{ t.due_date }}</span>{% endif %}
+                <span class="badge {% if t.priority == 'High' %}badge-danger{% elif t.priority == 'Medium' %}badge-amber{% else %}badge-gray{% endif %}">{{ t.priority }}</span>
+                <button class="btn btn-outline btn-sm" onclick="delTask({{ t.id }})">Delete</button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="font-size:0.84rem;color:var(--muted);">No tasks in this stage yet.</div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<div id="view-kanban" style="display:none;overflow-x:auto;">
+  <div style="display:flex;gap:0.9rem;min-width:1400px;padding-bottom:0.75rem;">
+    {% for st in stages %}
+      {% set stage_tasks = tasks|selectattr('stage', 'equalto', st)|list %}
+      <div class="card" style="width:250px;flex-shrink:0;padding:0.9rem;">
+        <strong style="font-size:0.86rem;color:var(--navy);display:block;margin-bottom:0.65rem;">{{ st }} ({{ stage_tasks|length }})</strong>
+        <div style="display:grid;gap:0.5rem;">
+          {% for t in stage_tasks %}
+            <div style="border:1px solid var(--border);border-radius:8px;padding:0.6rem;background:#FAFCFF;font-size:0.82rem;">
+              <label style="display:flex;gap:0.4rem;align-items:flex-start;">
+                <input type="checkbox" {% if t.completed %}checked{% endif %} onchange="toggleTask({{ t.id }}, this.checked)" />
+                <span>{{ t.title }}</span>
+              </label>
+              <div style="margin-top:0.35rem;font-size:0.74rem;color:var(--muted);">{{ t.priority }}{% if t.due_date %} · {{ t.due_date }}{% endif %}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const sid = {{ active_startup.id if active_startup else 'null' }};
+function setView(v) {
+  document.getElementById("view-timeline").style.display = v === "timeline" ? "grid" : "none";
+  document.getElementById("view-kanban").style.display = v === "kanban" ? "block" : "none";
+}
+const tf = document.getElementById("task-form");
+if (tf) {
+  tf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const payload = Object.fromEntries(fd.entries());
+    payload.reminder_enabled = fd.get("reminder_enabled") === "on";
+    await Sarthi.api("/api/roadmap", "POST", payload);
+    Sarthi.toast("Roadmap task added!");
+    setTimeout(() => window.location.reload(), 300);
+  });
+}
+async function genRoadmap() {
+  const res = await Sarthi.api("/api/roadmap/generate", "POST", { startup_id: sid });
+  Sarthi.toast(`Added ${res.created} roadmap milestones!`);
+  setTimeout(() => window.location.reload(), 350);
+}
+async function toggleTask(id, completed) {
+  await Sarthi.api("/api/roadmap/" + id, "PUT", { completed });
+  setTimeout(() => window.location.reload(), 200);
+}
+async function delTask(id) {
+  await Sarthi.api("/api/roadmap/" + id, "DELETE");
+  window.location.reload();
+}
+</script>
+{% endblock %}

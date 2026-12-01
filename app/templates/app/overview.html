@@ -1,0 +1,106 @@
+{% extends "base_app.html" %}
+{% block title %}Overview — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Dashboard Overview{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:1.25rem;background:linear-gradient(135deg,#101B35 0%,#1F3978 100%);color:#FFFFFF;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div>
+      <h1 style="margin:0 0 0.25rem;font-size:1.55rem;">Welcome back, {{ user.full_name or 'Founder' }}!</h1>
+      <p style="margin:0;color:#CBD5E1;font-size:0.9rem;">
+        {% if user.persona %}{{ user.persona }}{% endif %}{% if user.preferred_industry %} · Focus: {{ user.preferred_industry }}{% endif %}{% if user.preferred_location %} · Location: {{ user.preferred_location }}{% endif %}
+      </p>
+    </div>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+      <a href="/app/startups" class="btn btn-accent">+ Create New Startup</a>
+      <a href="/app/validator" class="btn btn-outline" style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.28);">Validate Idea</a>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:1.25rem;">
+  <div class="kpi-card"><div class="kpi-label">Total Startups</div><div class="kpi-value">{{ stats.total_startups }}</div><div class="kpi-sub">{{ stats.active_projects }} active projects</div></div>
+  <div class="kpi-card"><div class="kpi-label">Validated Ideas</div><div class="kpi-value">{{ stats.validated_ideas }}</div><div class="kpi-sub">Projects with AI score</div></div>
+  <div class="kpi-card"><div class="kpi-label">Completed Tasks</div><div class="kpi-value">{{ stats.completed_tasks }} / {{ stats.total_tasks }}</div><div class="kpi-sub">Roadmap milestones</div></div>
+  <div class="kpi-card">
+    <div class="kpi-label">Overall Progress</div>
+    <div class="kpi-value">{{ stats.overall_progress }}%</div>
+    <div class="progress-track" style="margin-top:0.35rem;"><div class="progress-fill" style="width:{{ stats.overall_progress }}%;"></div></div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:1.25rem;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Startup Progress by Stage</h2><a href="/app/roadmap" class="btn btn-outline btn-sm">Open Roadmap</a></div>
+    <div id="overview-progress-chart" class="chart-box"></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Recommended Next Steps</h2></div>
+    <div style="display:grid;gap:0.65rem;">
+      {% for step in next_steps %}
+        <a href="{{ step.url }}" style="display:block;padding:0.75rem 0.9rem;border:1px solid var(--border);border-radius:9px;text-decoration:none;background:#FAFCFF;">
+          <strong style="color:var(--navy);font-size:0.92rem;">{{ step.title }} →</strong>
+          <div style="color:var(--muted);font-size:0.82rem;">{{ step.desc }}</div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Upcoming Roadmap Tasks</h2><a href="/app/roadmap" class="btn btn-outline btn-sm">Manage Tasks</a></div>
+    {% if upcoming_tasks %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Project</th><th>Stage</th><th>Priority</th></tr></thead>
+          <tbody>
+            {% for t in upcoming_tasks %}
+              <tr>
+                <td>{{ t.title }}</td>
+                <td>{{ t.startup_name }}</td>
+                <td><span class="badge badge-gray">{{ t.stage }}</span></td>
+                <td><span class="badge {% if t.priority == 'High' %}badge-danger{% elif t.priority == 'Medium' %}badge-amber{% else %}badge-gray{% endif %}">{{ t.priority }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:var(--muted);font-size:0.9rem;">No pending tasks yet. Visit <a href="/app/roadmap">Startup Roadmap</a> to generate tasks for your project.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Recent Reports</h2><a href="/app/reports" class="btn btn-outline btn-sm">View Library</a></div>
+    {% if recent_reports %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Report</th><th>Type</th><th>Version</th><th>Export</th></tr></thead>
+          <tbody>
+            {% for r in recent_reports %}
+              <tr>
+                <td><strong>{{ r.title }}</strong><div style="font-size:0.78rem;color:var(--muted);">{{ r.startup_name }}</div></td>
+                <td><span class="badge">{{ r.report_type }}</span></td>
+                <td>v{{ r.version }}</td>
+                <td><a href="/api/reports/{{ r.id }}/pdf" class="btn btn-outline btn-sm">PDF</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:var(--muted);font-size:0.9rem;">Run the Idea Validator, Business Plan, or Financial Planner to save your first report.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const stageData = {{ stage_progress | tojson }};
+const chartItems = stageData.map(s => ({
+  stage: s.stage,
+  pct: s.total ? Math.round((s.done / s.total) * 100) : 0
+}));
+SarthiCharts.bar("overview-progress-chart", chartItems, { labelKey: "stage", valueKey: "pct", color: "#2457D6" });
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base_public.html" %}
+{% block title %}Contact Us — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:740px;">
+    <h1 style="margin:0 0 0.5rem;color:var(--navy);">Contact Startup Sarthi</h1>
+    <p style="color:var(--muted);margin:0 0 1.5rem;">Have questions about campus E-cell partnerships, mentorship onboarding, or platform support? Send us a message.</p>
+    <div id="contact-alert"></div>
+    <div class="card">
+      <form id="contact-form">
+        <div class="grid grid-2">
+          <div class="form-group"><label class="form-label">Your Name</label><input class="form-control" name="name" required placeholder="e.g. Ananya Sharma" /></div>
+          <div class="form-group"><label class="form-label">Email Address</label><input class="form-control" type="email" name="email" required placeholder="you@example.com" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Subject</label><input class="form-control" name="subject" required placeholder="How can we help?" /></div>
+        <div class="form-group"><label class="form-label">Message</label><textarea class="form-control" name="message" required placeholder="Write your enquiry..."></textarea></div>
+        <button type="submit" class="btn btn-primary">Send Message</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("contact-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const box = document.getElementById("contact-alert");
+  try {
+    const res = await Sarthi.api("/api/contact", "POST", Object.fromEntries(fd.entries()));
+    box.innerHTML = `<div class="alert alert-success">${res.message}</div>`;
+    e.target.reset();
+  } catch (err) {
+    box.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+  }
+});
+</script>
+{% endblock %}

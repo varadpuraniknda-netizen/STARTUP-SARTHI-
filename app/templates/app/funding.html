@@ -1,0 +1,120 @@
+{% extends "base_app.html" %}
+{% block title %}Funding &amp; Government Schemes — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Startup Funding, Government Schemes &amp; Ecosystem Investors{% endblock %}
+{% block content %}
+<div class="alert alert-info">
+  <strong>Transparency Notice:</strong> Official schemes below link directly to government/institutional portals. Startup Sarthi never promises loan, grant, or investor approval.
+</div>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header">
+    <h2 class="card-title">Government Schemes, Grants &amp; Credit Support</h2>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <input class="form-control" id="sch-q" style="width:200px;padding:0.4rem 0.65rem;" placeholder="Search schemes..." oninput="filterSchemes()" />
+      <select class="form-control" id="sch-cat" style="width:180px;padding:0.4rem 0.65rem;" onchange="filterSchemes()">
+        <option value="">All Categories</option>
+        <option value="Startup India">Startup India</option>
+        <option value="MSME support">MSME support</option>
+        <option value="MUDRA">MUDRA</option>
+        <option value="Incubators">Incubators</option>
+        <option value="Government schemes">Government schemes</option>
+        <option value="Grants">Grants</option>
+        <option value="Venture capital">Venture capital</option>
+        <option value="Bank financing">Bank financing</option>
+      </select>
+    </div>
+  </div>
+  <div class="grid grid-2" id="scheme-cards">
+    {% for s in schemes %}
+      <div class="card scheme-item" data-cat="{{ s.category }}" data-text="{{ (s.name + ' ' + s.description + ' ' + s.industry_focus + ' ' + s.stage_focus)|lower }}" style="box-shadow:none;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+          <h3 class="card-title">{{ s.name }}</h3>
+          <span class="badge">{{ s.category }}</span>
+        </div>
+        <p style="font-size:0.86rem;color:var(--muted);margin:0.45rem 0;">{{ s.description }}</p>
+        <p style="font-size:0.84rem;margin:0.35rem 0;"><strong>Eligibility:</strong> {{ s.eligibility }}</p>
+        <p style="font-size:0.84rem;margin:0.35rem 0;"><strong>Benefits:</strong> {{ s.benefits }}</p>
+        <p style="font-size:0.82rem;color:var(--muted);margin:0.35rem 0;"><strong>Documents:</strong> {{ s.required_documents }}</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.65rem;font-size:0.8rem;">
+          <span style="color:var(--muted);">Verified: {{ s.last_verified_date }}</span>
+          <a href="{{ s.official_url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Official Link ↗</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:1.25rem;">
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:0.75rem;">Educational Guide: Indian Funding Stages (Dataset Summary)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Stage</th><th>Rounds</th><th>Disclosed</th><th>Avg Disclosed USD</th></tr></thead>
+        <tbody>
+          {% for st in ds_funding.stage_summary %}
+            <tr>
+              <td><span class="badge">{{ st.stage }}</span></td>
+              <td>{{ st.rounds }}</td>
+              <td>{{ st.disclosed_rounds }}</td>
+              <td>{{ st.avg_usd|fmt_usd }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:0.75rem;">Active Lead Investors in Dataset (2015–2026)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Lead Investor</th><th>Recorded Rounds</th><th>Total Disclosed</th></tr></thead>
+        <tbody>
+          {% for inv in ds_funding.investors %}
+            <tr>
+              <td><strong>{{ inv.lead_investor }}</strong></td>
+              <td>{{ inv.rounds }}</td>
+              <td>{{ inv.total_usd|fmt_usd }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Recent Historical Funding Examples</h2><a href="/app/directory" class="btn btn-outline btn-sm">Browse All 5,006 Records →</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Startup</th><th>Sector</th><th>City</th><th>Stage</th><th>Amount</th><th>Lead Investor</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for ex in ds_funding.examples %}
+          <tr>
+            <td><a href="/app/directory/{{ ex.company_name|urlencode }}"><strong>{{ ex.company_name }}</strong></a></td>
+            <td>{{ ex.sector or 'N/A' }}</td>
+            <td>{{ ex.city or 'N/A' }}</td>
+            <td><span class="badge">{{ ex.stage }}</span></td>
+            <td>{{ ex.amount_usd|fmt_usd }}</td>
+            <td>{{ ex.lead_investor or 'Undisclosed' }}</td>
+            <td>{{ ex.announced_date }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function filterSchemes() {
+  const q = document.getElementById("sch-q").value.toLowerCase();
+  const cat = document.getElementById("sch-cat").value;
+  document.querySelectorAll(".scheme-item").forEach(el => {
+    const matchCat = !cat || el.dataset.cat === cat;
+    const matchQ = !q || el.dataset.text.includes(q);
+    el.style.display = (matchCat && matchQ) ? "block" : "none";
+  });
+}
+</script>
+{% endblock %}

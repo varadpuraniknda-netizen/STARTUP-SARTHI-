@@ -1,0 +1,16 @@
+{% extends "base_public.html" %}
+{% block title %}Email Verification — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:520px;">
+    <div class="card" style="text-align:center;">
+      <span class="badge {% if verified %}badge-green{% else %}badge-danger{% endif %}" style="margin-bottom:0.75rem;">
+        {% if verified %}Verified{% else %}Verification Issue{% endif %}
+      </span>
+      <h1 style="margin:0 0 0.5rem;font-size:1.45rem;color:var(--navy);">Email Verification</h1>
+      <p style="color:var(--muted);">{{ message }}</p>
+      <a href="/app" class="btn btn-primary" style="margin-top:0.75rem;">Continue to Dashboard</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

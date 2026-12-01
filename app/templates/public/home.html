@@ -1,0 +1,173 @@
+{% extends "base_public.html" %}
+{% block title %}{{ APP_NAME }} — Turn Your Business Idea Into a Successful Startup{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <span class="badge badge-orange" style="margin-bottom:0.85rem;">Personalized Step-by-Step Startup Guidance</span>
+    <h1>Turn Your Business Idea Into a Successful Startup.</h1>
+    <p>Validate your idea, understand your market, build your business plan and take your first step towards entrepreneurship with Startup Sarthi.</p>
+    <div style="display:flex;gap:0.85rem;flex-wrap:wrap;">
+      <a href="/auth/signup" class="btn btn-accent">Start Your Journey</a>
+      <a href="/services" class="btn btn-outline" style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.28);">Explore Features</a>
+    </div>
+    <div class="journey-strip">
+      <span class="journey-pill">1. Register</span>
+      <span class="journey-pill">2. Idea Validation</span>
+      <span class="journey-pill">3. Market Research</span>
+      <span class="journey-pill">4. Competitor Matrix</span>
+      <span class="journey-pill">5. Business Plan &amp; Lean Canvas</span>
+      <span class="journey-pill">6. Financial Break-Even</span>
+      <span class="journey-pill">7. Funding &amp; Legal</span>
+      <span class="journey-pill">8. Launch Roadmap</span>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="grid grid-4">
+      <div class="kpi-card">
+        <div class="kpi-label">Historical Dataset</div>
+        <div class="kpi-value">{{ "{:,}".format(dataset_kpis.total_records or 0) }}</div>
+        <div class="kpi-sub">Indian funding rounds (2015–2026)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Unique Startups</div>
+        <div class="kpi-value">{{ "{:,}".format(dataset_kpis.unique_companies or 0) }}</div>
+        <div class="kpi-sub">Searchable company profiles</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Disclosed Funding</div>
+        <div class="kpi-value">{{ total_disclosed_fmt }}</div>
+        <div class="kpi-sub">{{ dataset_kpis.disclosed_rounds or 0 }} disclosed rounds</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Sectors &amp; Cities</div>
+        <div class="kpi-value">{{ dataset_kpis.unique_sectors or 0 }} / {{ dataset_kpis.unique_cities or 0 }}</div>
+        <div class="kpi-sub">Verified ecosystem benchmarks</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div style="text-align:center;max-width:720px;margin:0 auto 2.25rem;">
+      <h2 style="margin:0 0 0.5rem;color:var(--navy);">Why Startup Sarthi Exists</h2>
+      <p style="color:var(--muted);margin:0;">"Personalized, step-by-step startup guidance from idea validation to launch, all in one place."</p>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <span class="badge badge-danger" style="margin-bottom:0.65rem;">The Problem</span>
+        <h3 style="margin:0 0 0.6rem;color:var(--navy);">Great Ideas Stall Without Structured Guidance</h3>
+        <p style="color:var(--muted);font-size:0.92rem;">Students, fresh graduates, and first-time founders often lack proper business guidance, structured market research, competitor clarity, financial planning, Indian registration awareness, and a clear launch roadmap.</p>
+      </div>
+      <div class="card">
+        <span class="badge badge-green" style="margin-bottom:0.65rem;">Our Solution</span>
+        <h3 style="margin:0 0 0.6rem;color:var(--navy);">An End-to-End Digital Startup Companion</h3>
+        <p style="color:var(--muted);font-size:0.92rem;">Startup Sarthi brings AI-assisted idea validation, 5,006 real Indian funding records, financial calculators, official government schemes, legal checklists, and PDF exports into one beginner-friendly workspace.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 style="margin:0 0 0.5rem;color:var(--navy);text-align:center;">Core Platform Modules</h2>
+    <p style="color:var(--muted);text-align:center;margin:0 0 2rem;">Everything an aspiring founder needs from first idea to launch readiness.</p>
+    <div class="grid grid-3">
+      <div class="card"><h3 class="card-title">AI Idea Validator</h3><p style="color:var(--muted);font-size:0.9rem;">Structured 8-section evaluation with weighted readiness score, SWOT, risks, and honest next steps.</p></div>
+      <div class="card"><h3 class="card-title">Indian Funding Research (5,006)</h3><p style="color:var(--muted);font-size:0.9rem;">Explore real historical rounds (2015–2026) across sectors, cities, stages, and lead investors.</p></div>
+      <div class="card"><h3 class="card-title">Business Plan &amp; Lean Canvas</h3><p style="color:var(--muted);font-size:0.9rem;">Editable 17-section business plan and 9-box Lean Canvas with versioning and PDF export.</p></div>
+      <div class="card"><h3 class="card-title">Financial &amp; Break-Even Planner</h3><p style="color:var(--muted);font-size:0.9rem;">Live unit economics, break-even quantity, monthly cash flow, and 1-year / 3-year forecasts.</p></div>
+      <div class="card"><h3 class="card-title">Funding Schemes &amp; Legal Centre</h3><p style="color:var(--muted);font-size:0.9rem;">Verified links to Startup India SISFS, MUDRA, Udyam, GST, MCA Pvt Ltd / LLP, and IP India.</p></div>
+      <div class="card"><h3 class="card-title">10-Stage Roadmap &amp; AI Assistant</h3><p style="color:var(--muted);font-size:0.9rem;">Kanban &amp; timeline task tracker paired with a project-aware AI startup research assistant.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <h2 style="margin:0 0 0.5rem;color:var(--navy);text-align:center;">Who Startup Sarthi Serves</h2>
+    <div class="grid grid-2" style="margin-top:1.5rem;">
+      <div class="card">
+        <h3 class="card-title">Primary Founders</h3>
+        <ul style="color:var(--muted);font-size:0.92rem;padding-left:1.2rem;margin:0.65rem 0 0;">
+          <li>College students &amp; fresh graduates exploring entrepreneurship</li>
+          <li>First-time entrepreneurs turning raw ideas into structured plans</li>
+          <li>Young aspiring founders and small business owners across India</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Ecosystem Partners</h3>
+        <ul style="color:var(--muted);font-size:0.92rem;padding-left:1.2rem;margin:0.65rem 0 0;">
+          <li>Colleges &amp; university Entrepreneurship Cells (E-Cells)</li>
+          <li>Startup incubators &amp; Atal Incubation Centres</li>
+          <li>Organizations mentoring early-stage founders</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 style="margin:0 0 0.5rem;color:var(--navy);text-align:center;">Simple, Transparent Pricing</h2>
+    <p style="color:var(--muted);text-align:center;margin:0 0 2rem;">Start free and upgrade only when your startup needs full workspace exports.</p>
+    <div class="grid grid-3">
+      {% for plan in plans %}
+        <div class="card" style="{% if plan.is_featured %}border:2px solid var(--blue);{% endif %}">
+          {% if plan.is_featured %}<span class="badge" style="margin-bottom:0.5rem;">Recommended</span>{% endif %}
+          <h3 class="card-title">{{ plan.name }}</h3>
+          <div style="font-size:1.9rem;font-weight:800;color:var(--navy);margin:0.5rem 0;">₹{{ "{:,}".format(plan.price_inr) }} <span style="font-size:0.85rem;font-weight:500;color:var(--muted);">/ {{ plan.billing_cycle }}</span></div>
+          <p style="font-size:0.88rem;color:var(--muted);">{{ plan.description }}</p>
+          <ul style="padding-left:1.15rem;font-size:0.86rem;color:var(--text);">
+            {% for f in plan.features_json|fromjson %}
+              <li style="margin-bottom:0.35rem;">{{ f }}</li>
+            {% endfor %}
+          </ul>
+          <a href="/auth/signup" class="btn {% if plan.is_featured %}btn-primary{% else %}btn-outline{% endif %}" style="width:100%;margin-top:0.75rem;">Get Started</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:1.75rem;">
+      <span class="badge badge-amber" style="margin-bottom:0.5rem;">Sample Illustrative Testimonials (Not Real Customer Reviews)</span>
+      <h2 style="margin:0;color:var(--navy);">How Founders Use Startup Sarthi</h2>
+      <p style="color:var(--muted);font-size:0.86rem;margin:0.35rem 0 0;">The examples below are clearly labelled sample illustrations until genuine user testimonials are collected.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="badge badge-gray">Sample Illustration</span>
+        <p style="font-size:0.9rem;color:var(--text);margin:0.75rem 0;">"Breaking my campus idea into fixed vs variable costs in the Financial Planner showed me our break-even units before spending any money."</p>
+        <strong style="font-size:0.84rem;color:var(--navy);">Sample Student Persona — Engineering Graduate</strong>
+      </div>
+      <div class="card">
+        <span class="badge badge-gray">Sample Illustration</span>
+        <p style="font-size:0.9rem;color:var(--text);margin:0.75rem 0;">"Searching the 5,006 historical Indian funding rounds helped us see which cities and stages are active in our sector."</p>
+        <strong style="font-size:0.84rem;color:var(--navy);">Sample First-Time Founder — Pune</strong>
+      </div>
+      <div class="card">
+        <span class="badge badge-gray">Sample Illustration</span>
+        <p style="font-size:0.9rem;color:var(--text);margin:0.75rem 0;">"Having Udyam, GST, and Startup India SISFS links with clear eligibility notes saved days of scattered searching."</p>
+        <strong style="font-size:0.84rem;color:var(--navy);">Sample Small Business Owner — Jaipur</strong>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container" style="max-width:860px;">
+    <h2 style="margin:0 0 1.5rem;color:var(--navy);text-align:center;">Frequently Asked Questions</h2>
+    <div class="grid" style="gap:0.85rem;">
+      <div class="card"><strong>Does Startup Sarthi guarantee funding or business success?</strong><p style="margin:0.4rem 0 0;color:var(--muted);font-size:0.9rem;">No. Our Idea Validation Score and financial forecasts are educational guidance metrics based on your inputs and historical context — never guarantees of business success or loan approval.</p></div>
+      <div class="card"><strong>Where does the startup funding data come from?</strong><p style="margin:0.4rem 0 0;color:var(--muted);font-size:0.9rem;">We integrate the Indian Startup Funding Rounds (2015–2026) dataset (5,006 sample historical rounds) with original source links and separate handling for undisclosed amounts.</p></div>
+      <div class="card"><strong>Can I manage multiple startup ideas in one account?</strong><p style="margin:0.4rem 0 0;color:var(--muted);font-size:0.9rem;">Yes. Every validation report, Lean Canvas, business plan, financial model, and roadmap task stays linked to its specific startup project.</p></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

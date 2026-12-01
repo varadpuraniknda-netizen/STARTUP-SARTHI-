@@ -1,0 +1,31 @@
+{% extends "base_app.html" %}
+{% block title %}Legal &amp; Registration Guidance — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Indian Startup Legal &amp; Registration Guidance{% endblock %}
+{% block content %}
+<div class="alert alert-warn">
+  <strong>Educational Disclaimer:</strong> Information below is strictly educational guidance based on public Indian statutory frameworks. It is <strong>not</strong> professional legal or tax advice. Requirements are conditional on business structure, state rules, and turnover. Startup Sarthi does not automatically register businesses or submit legal filings.
+</div>
+
+<div class="grid grid-2">
+  {% for t in topics %}
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+        <h2 class="card-title">{{ t.topic_name }}</h2>
+        <span class="badge badge-orange">{{ t.category }}</span>
+      </div>
+      <p style="font-size:0.86rem;margin:0.5rem 0;"><strong>What it means:</strong> {{ t.meaning }}</p>
+      <p style="font-size:0.86rem;margin:0.4rem 0;"><strong>Why it may be required:</strong> {{ t.why_required }}</p>
+      <p style="font-size:0.86rem;margin:0.4rem 0;"><strong>Who may need it:</strong> {{ t.who_needs_it }}</p>
+      <p style="font-size:0.86rem;margin:0.4rem 0;"><strong>Basic process:</strong> {{ t.application_process }}</p>
+      <p style="font-size:0.84rem;color:var(--muted);margin:0.4rem 0;"><strong>Required documents:</strong> {{ t.required_documents }}</p>
+      <div style="background:#F8FAFC;padding:0.55rem 0.75rem;border-radius:7px;font-size:0.8rem;color:var(--navy);margin:0.5rem 0;">
+        <strong>Conditional applicability:</strong> {{ t.applicability_conditions }}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;margin-top:0.5rem;">
+        <span style="color:var(--muted);">Verified: {{ t.last_verified_date }}</span>
+        <a href="{{ t.official_url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Official Gov Portal ↗</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

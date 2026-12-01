@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ APP_NAME }} — {{ APP_TAGLINE }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="pub-nav">
+    <div class="container pub-nav-inner">
+      <a href="/" class="brand">
+        <div class="brand-mark">SS</div>
+        <div class="brand-text">
+          <strong>STARTUP SARTHI</strong>
+          <span>Your Guide to Startup Success</span>
+        </div>
+      </a>
+      <button class="nav-toggle" onclick="Sarthi.togglePublicNav()" aria-label="Toggle Menu">☰ Menu</button>
+      <nav id="pub-links" class="pub-links">
+        <a href="/" class="{% if active_nav == 'home' %}active{% endif %}">Home</a>
+        <a href="/about" class="{% if active_nav == 'about' %}active{% endif %}">About</a>
+        <a href="/services" class="{% if active_nav == 'services' %}active{% endif %}">Services</a>
+        <a href="/how-it-works" class="{% if active_nav == 'how' %}active{% endif %}">How It Works</a>
+        <a href="/pricing" class="{% if active_nav == 'pricing' %}active{% endif %}">Pricing</a>
+        <a href="/resources" class="{% if active_nav == 'resources' %}active{% endif %}">Resources</a>
+        <a href="/contact" class="{% if active_nav == 'contact' %}active{% endif %}">Contact</a>
+        {% if user %}
+          <a href="/app" class="btn btn-primary btn-sm">Go to Dashboard</a>
+        {% else %}
+          <a href="/auth/login" class="btn btn-outline btn-sm">Login</a>
+          <a href="/auth/signup" class="btn btn-accent btn-sm">Start Your Journey</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer style="background:#101B35;color:#CBD5E1;padding:3rem 0 2rem;margin-top:3rem;">
+    <div class="container grid grid-4">
+      <div>
+        <div class="brand" style="margin-bottom:0.75rem;">
+          <div class="brand-mark">SS</div>
+          <div class="brand-text">
+            <strong style="color:#FFFFFF;">STARTUP SARTHI</strong>
+            <span style="color:#94A3B8;">Your Guide to Startup Success</span>
+          </div>
+        </div>
+        <p style="font-size:0.86rem;color:#94A3B8;margin:0;">Personalized, step-by-step startup guidance from idea validation to launch, all in one place.</p>
+      </div>
+      <div>
+        <h4 style="color:#FFFFFF;margin:0 0 0.7rem;font-size:0.95rem;">Platform</h4>
+        <div style="display:grid;gap:0.4rem;font-size:0.86rem;">
+          <a href="/services" style="color:#CBD5E1;">All Modules</a>
+          <a href="/how-it-works" style="color:#CBD5E1;">10-Step Process</a>
+          <a href="/pricing" style="color:#CBD5E1;">Pricing Plans</a>
+          <a href="/resources" style="color:#CBD5E1;">Startup Resources</a>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:#FFFFFF;margin:0 0 0.7rem;font-size:0.95rem;">Company</h4>
+        <div style="display:grid;gap:0.4rem;font-size:0.86rem;">
+          <a href="/about" style="color:#CBD5E1;">About Startup Sarthi</a>
+          <a href="/contact" style="color:#CBD5E1;">Contact Us</a>
+          <a href="/auth/login" style="color:#CBD5E1;">Founder Login</a>
+          <a href="/auth/signup" style="color:#CBD5E1;">Create Free Account</a>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:#FFFFFF;margin:0 0 0.7rem;font-size:0.95rem;">Data & Guidance Notice</h4>
+        <p style="font-size:0.82rem;color:#94A3B8;margin:0;">
+          Historical ecosystem analytics powered by the Indian Startup Funding Rounds (2015–2026) dataset. Legal, financial, and validation tools provide educational guidance only — never guaranteed returns or legal advice.
+        </p>
+      </div>
+    </div>
+    <div class="container" style="border-top:1px solid rgba(255,255,255,0.1);margin-top:2rem;padding-top:1.25rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;font-size:0.82rem;color:#94A3B8;">
+      <span>© 2026 Startup Sarthi. Independent startup guidance platform.</span>
+      <span>Built for Indian students, aspiring founders & early-stage startups.</span>
+    </div>
+  </footer>
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

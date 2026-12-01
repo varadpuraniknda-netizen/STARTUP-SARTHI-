@@ -1,0 +1,204 @@
+{% extends "base_app.html" %}
+{% block title %}AI Idea Validator — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}AI Startup Idea Validator{% endblock %}
+{% block content %}
+<div class="alert alert-warn">
+  <strong>Guidance Notice:</strong> The Idea Validation Score is an indicative internal guidance metric weighted across Problem Clarity ({{ weights.problem_clarity }}%), Customer Definition ({{ weights.customer_definition }}%), Market Evidence ({{ weights.market_evidence }}%), Competitive Differentiation ({{ weights.competitive_differentiation }}%), Financial Feasibility ({{ weights.financial_feasibility }}%), and Execution Readiness ({{ weights.execution_readiness }}%). It does not guarantee business success.
+</div>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header"><h2 class="card-title">Submit Your Startup Idea for Structured Analysis</h2></div>
+  <form id="val-form">
+    <input type="hidden" name="startup_id" value="{{ active_startup.id if active_startup else '' }}" />
+    <div class="grid grid-2">
+      <div class="form-group"><label class="form-label">Startup Name *</label><input class="form-control" name="startup_name" required value="{{ active_startup.name if active_startup else '' }}" placeholder="e.g. SkillBridge Campus" /></div>
+      <div class="form-group"><label class="form-label">Industry *</label><input class="form-control" name="industry" required value="{{ active_startup.industry if active_startup else '' }}" placeholder="e.g. EdTech, FinTech, Automobile, Retail" /></div>
+      <div class="form-group"><label class="form-label">Product / Service *</label><input class="form-control" name="product_service" required value="{{ active_startup.product_or_service if active_startup else 'Web / Mobile Platform' }}" /></div>
+      <div class="form-group"><label class="form-label">Preferred Location *</label><input class="form-control" name="preferred_location" required value="{{ active_startup.location if active_startup else 'Bengaluru' }}" /></div>
+      <div class="form-group"><label class="form-label">Estimated Investment (₹)</label><input class="form-control" type="number" min="0" name="estimated_investment" value="{{ active_startup.estimated_investment if active_startup else 200000 }}" /></div>
+      <div class="form-group">
+        <label class="form-label">Business Stage</label>
+        <select class="form-control" name="business_stage">
+          {% for st in ['Just an idea', 'Research stage', 'Planning stage', 'MVP development', 'Already launched'] %}
+            <option value="{{ st }}" {% if active_startup and active_startup.current_stage == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Target Customer *</label><input class="form-control" name="target_customer" required value="{{ active_startup.target_customers if active_startup else '' }}" placeholder="Who specifically experiences this problem and will pay?" /></div>
+    <div class="form-group"><label class="form-label">Business Idea Summary *</label><textarea class="form-control" name="business_idea" required placeholder="Describe what your startup does...">{{ active_startup.business_description if active_startup else '' }}</textarea></div>
+    <div class="grid grid-2">
+      <div class="form-group"><label class="form-label">Problem Being Solved *</label><textarea class="form-control" name="problem_solved" required placeholder="What pain point, cost, or inefficiency exists today?"></textarea></div>
+      <div class="form-group"><label class="form-label">Proposed Solution *</label><textarea class="form-control" name="proposed_solution" required placeholder="How does your product/service solve it differently?"></textarea></div>
+    </div>
+    <button type="submit" class="btn btn-accent" id="val-btn">ANALYSE MY STARTUP IDEA</button>
+  </form>
+</div>
+
+<div id="val-result-area">
+  {% if analyses %}
+    {% set latest = analyses[0] %}
+    <div class="card" id="latest-val-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Validation Report ({{ latest.created_at[:10] }})</h2>
+          <span class="badge badge-gray">Mode: {{ latest.provider_mode }}</span>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <button class="btn btn-outline btn-sm no-print" onclick="window.print()">Print / Save PDF</button>
+          <a href="/app/reports" class="btn btn-primary btn-sm no-print">View All Saved Reports</a>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;padding:1rem;background:#F8FAFC;border-radius:10px;margin-bottom:1.25rem;">
+        <div style="font-size:2.4rem;font-weight:800;color:var(--navy);">{{ latest.overall_score }}<span style="font-size:1rem;color:var(--muted);">/100</span></div>
+        <div style="flex:1;min-width:220px;">
+          <div style="font-weight:700;color:var(--navy);margin-bottom:0.35rem;">Indicative Idea Validation Score</div>
+          <div class="progress-track"><div class="progress-fill" style="width:{{ latest.overall_score }}%;"></div></div>
+        </div>
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:1.25rem;">
+        {% for key, cat in latest.category_scores.items() %}
+          <div style="border:1px solid var(--border);border-radius:9px;padding:0.85rem;">
+            <div style="display:flex;justify-content:space-between;font-weight:700;font-size:0.88rem;color:var(--navy);">
+              <span>{{ cat.label }} ({{ cat.weight }}%)</span>
+              <span>{{ cat.score }}/100</span>
+            </div>
+            <div class="progress-track" style="margin:0.4rem 0;"><div class="progress-fill" style="width:{{ cat.score }}%;"></div></div>
+            <div style="font-size:0.8rem;color:var(--muted);">{{ cat.explanation }}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% set sec = latest.analysis %}
+      <div class="grid grid-2">
+        <div class="card">
+          <h3 class="card-title">A. Idea Overview</h3>
+          <p style="font-size:0.88rem;"><strong>Summary:</strong> {{ sec.idea_overview.idea_summary }}</p>
+          <p style="font-size:0.88rem;"><strong>Problem:</strong> {{ sec.idea_overview.problem }}</p>
+          <p style="font-size:0.88rem;"><strong>Solution:</strong> {{ sec.idea_overview.proposed_solution }}</p>
+        </div>
+        <div class="card">
+          <h3 class="card-title">B. Customer Analysis</h3>
+          <p style="font-size:0.88rem;"><strong>Primary:</strong> {{ sec.customer_analysis.primary_segment }}</p>
+          <p style="font-size:0.88rem;"><strong>Secondary:</strong> {{ sec.customer_analysis.secondary_segment }}</p>
+          <p style="font-size:0.88rem;"><strong>Persona:</strong> {{ sec.customer_analysis.customer_persona }}</p>
+        </div>
+        <div class="card">
+          <h3 class="card-title">C. Market Analysis</h3>
+          <p style="font-size:0.88rem;"><strong>Opportunity:</strong> {{ sec.market_analysis.market_opportunity }}</p>
+          <p style="font-size:0.88rem;"><strong>Evidence:</strong> {{ sec.market_analysis.market_demand_evidence }}</p>
+          <p style="font-size:0.84rem;color:var(--muted);"><strong>TAM/SAM/SOM:</strong> {{ sec.market_analysis.tam }} | {{ sec.market_analysis.sam }} | {{ sec.market_analysis.som }}</p>
+        </div>
+        <div class="card">
+          <h3 class="card-title">E. Business Feasibility</h3>
+          <p style="font-size:0.86rem;"><strong>Technical:</strong> {{ sec.business_feasibility.technical_feasibility }}</p>
+          <p style="font-size:0.86rem;"><strong>Market:</strong> {{ sec.business_feasibility.market_feasibility }}</p>
+          <p style="font-size:0.86rem;"><strong>Financial:</strong> {{ sec.business_feasibility.financial_feasibility }}</p>
+          <p style="font-size:0.86rem;"><strong>Operational:</strong> {{ sec.business_feasibility.operational_feasibility }}</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <h3 class="card-title">D. Competitor Landscape (Historical Dataset &amp; Alternatives)</h3>
+        <div class="table-wrap" style="margin-top:0.65rem;">
+          <table>
+            <thead><tr><th>Name</th><th>Offerings</th><th>Strengths</th><th>Weaknesses</th><th>Differentiation Opportunity</th></tr></thead>
+            <tbody>
+              {% for c in sec.competitor_analysis %}
+                <tr>
+                  <td><strong>{{ c.name }}</strong>{% if c.source_url %}<br><a href="{{ c.source_url }}" target="_blank" rel="noopener">Source ↗</a>{% endif %}</td>
+                  <td>{{ c.products }}</td>
+                  <td>{{ c.strengths }}</td>
+                  <td>{{ c.weaknesses }}</td>
+                  <td>{{ c.differentiation_opportunity }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:1rem;">
+        <div class="card">
+          <h3 class="card-title">F. SWOT Analysis</h3>
+          <div style="font-size:0.86rem;">
+            <p><strong>Strengths:</strong> {{ sec.swot.strengths|join('; ') }}</p>
+            <p><strong>Weaknesses:</strong> {{ sec.swot.weaknesses|join('; ') }}</p>
+            <p><strong>Opportunities:</strong> {{ sec.swot.opportunities|join('; ') }}</p>
+            <p><strong>Threats:</strong> {{ sec.swot.threats|join('; ') }}</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">G. Risk Analysis</h3>
+          <div style="font-size:0.86rem;">
+            <p><strong>Market:</strong> {{ sec.risk_analysis.market_risks }}</p>
+            <p><strong>Financial:</strong> {{ sec.risk_analysis.financial_risks }}</p>
+            <p><strong>Technical:</strong> {{ sec.risk_analysis.technical_risks }}</p>
+            <p><strong>Operational:</strong> {{ sec.risk_analysis.operational_risks }}</p>
+            <p><strong>Legal:</strong> {{ sec.risk_analysis.legal_risks }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;background:#F8FAFC;">
+        <h3 class="card-title">H. Recommendations &amp; Follow-Up Questions</h3>
+        <p style="font-size:0.9rem;">{{ sec.recommendation.overall_assessment }}</p>
+        <p style="font-size:0.88rem;"><strong>Next Actions:</strong> {{ sec.recommendation.next_actions|join(' • ') }}</p>
+        {% if sec.follow_up_questions %}
+          <div style="margin-top:0.5rem;">
+            <strong>Questions to sharpen your validation:</strong>
+            <ul style="margin:0.35rem 0 0;padding-left:1.2rem;font-size:0.86rem;">
+              {% for q in sec.follow_up_questions %}<li>{{ q }}</li>{% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if analyses|length > 1 %}
+      <div class="card" style="margin-top:1.25rem;">
+        <h3 class="card-title">Compare Previous Validation Runs</h3>
+        <div class="table-wrap" style="margin-top:0.65rem;">
+          <table>
+            <thead><tr><th>Run Date</th><th>Overall Score</th><th>Problem</th><th>Customer</th><th>Market</th><th>Financial</th></tr></thead>
+            <tbody>
+              {% for a in analyses %}
+                <tr>
+                  <td>{{ a.created_at[:16] }}</td>
+                  <td><strong>{{ a.overall_score }}/100</strong></td>
+                  <td>{{ a.category_scores.problem_clarity.score }}</td>
+                  <td>{{ a.category_scores.customer_definition.score }}</td>
+                  <td>{{ a.category_scores.market_evidence.score }}</td>
+                  <td>{{ a.category_scores.financial_feasibility.score }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("val-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("val-btn");
+  btn.disabled = true;
+  btn.textContent = "Analysing with Dataset & Rubric...";
+  try {
+    const payload = Object.fromEntries(new FormData(e.target).entries());
+    await Sarthi.api("/api/validator/analyze", "POST", payload);
+    Sarthi.toast("Validation report generated and saved!");
+    setTimeout(() => window.location.reload(), 450);
+  } catch (err) {
+    Sarthi.toast(err.message, true);
+    btn.disabled = false;
+    btn.textContent = "ANALYSE MY STARTUP IDEA";
+  }
+});
+</script>
+{% endblock %}

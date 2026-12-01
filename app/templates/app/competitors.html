@@ -1,0 +1,123 @@
+{% extends "base_app.html" %}
+{% block title %}Competitor Analysis — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Competitor Research &amp; Benchmarking{% endblock %}
+{% block content %}
+{% if not active_startup %}
+  <div class="alert alert-warn">Please <a href="/app/startups">create or select a startup project</a> first.</div>
+{% else %}
+<div class="grid grid-2" style="align-items:start;margin-bottom:1.25rem;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Search Companies in Historical Funding Dataset</h2></div>
+    <form id="ds-comp-search" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+      <input class="form-control" style="flex:1;min-width:140px;" id="ds-sector" value="{{ active_startup.industry }}" placeholder="Sector" />
+      <input class="form-control" style="flex:1;min-width:120px;" id="ds-city" placeholder="City (optional)" />
+      <button type="submit" class="btn btn-primary btn-sm">Find Peers</button>
+    </form>
+    <div id="ds-comp-results" style="display:grid;gap:0.55rem;max-height:360px;overflow-y:auto;"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Add Competitor Manually</h2></div>
+    <form id="manual-comp-form">
+      <input type="hidden" name="startup_id" value="{{ active_startup.id }}" />
+      <div class="grid grid-2">
+        <div class="form-group"><label class="form-label">Competitor Name *</label><input class="form-control" name="competitor_name" required /></div>
+        <div class="form-group"><label class="form-label">Website</label><input class="form-control" name="website" placeholder="example.com" /></div>
+        <div class="form-group"><label class="form-label">Pricing</label><input class="form-control" name="pricing" placeholder="e.g. ₹499/mo or Freemium" /></div>
+        <div class="form-group"><label class="form-label">Customer Segment</label><input class="form-control" name="customer_segment" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Products &amp; Services</label><input class="form-control" name="products_services" /></div>
+      <div class="grid grid-2">
+        <div class="form-group"><label class="form-label">Strengths</label><input class="form-control" name="strengths" /></div>
+        <div class="form-group"><label class="form-label">Weaknesses / Market Gap</label><input class="form-control" name="weaknesses" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Source Reference</label><input class="form-control" name="source_reference" value="Manual founder research" /></div>
+      <button type="submit" class="btn btn-accent btn-sm">Add to Comparison Table</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Saved Competitors for {{ active_startup.name }} ({{ competitors|length }})</h2></div>
+  {% if competitors %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Competitor</th><th>Products &amp; Pricing</th><th>Segment</th><th>Strengths</th><th>Weaknesses</th><th>Source</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for c in competitors %}
+            <tr>
+              <td><strong>{{ c.competitor_name }}</strong>{% if c.website %}<div style="font-size:0.78rem;color:var(--muted);">{{ c.website }}</div>{% endif %}</td>
+              <td>{{ c.products_services }}<div style="font-size:0.78rem;color:var(--blue);">{{ c.pricing }}</div></td>
+              <td>{{ c.customer_segment }}</td>
+              <td>{{ c.strengths }}</td>
+              <td>{{ c.weaknesses }}</td>
+              <td style="font-size:0.78rem;">{{ c.source_reference }} {% if c.is_verified_source %}<span class="badge badge-green">Dataset</span>{% endif %}</td>
+              <td><button class="btn btn-danger btn-sm" onclick="delComp({{ c.id }})">Remove</button></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color:var(--muted);font-size:0.9rem;">No competitors added yet. Import sector peers from the dataset on the left or add manually.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const startupId = {{ active_startup.id if active_startup else 'null' }};
+async function searchPeers() {
+  const box = document.getElementById("ds-comp-results");
+  if (!box) return;
+  const sec = document.getElementById("ds-sector").value;
+  const city = document.getElementById("ds-city").value;
+  const res = await Sarthi.api(`/api/research/competitors?sector=${encodeURIComponent(sec)}&city=${encodeURIComponent(city)}`);
+  if (!res.items.length) {
+    box.innerHTML = `<div style="color:var(--muted);font-size:0.86rem;">No matching companies in historical dataset.</div>`;
+    return;
+  }
+  box.innerHTML = res.items.map(c => `
+    <div style="border:1px solid var(--border);border-radius:8px;padding:0.65rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+      <div style="font-size:0.84rem;">
+        <strong>${c.company_name}</strong> (${c.city || 'India'}) · <span class="badge">${c.stage}</span>
+        <div style="color:var(--muted);font-size:0.78rem;">${c.sector || ''} · ${c.amount_usd ? '$' + Number(c.amount_usd).toLocaleString() : 'Undisclosed'}</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick='importComp(${JSON.stringify(c)})'>+ Compare</button>
+    </div>
+  `).join("");
+}
+async function importComp(c) {
+  await Sarthi.api("/api/competitors", "POST", {
+    startup_id: startupId,
+    competitor_name: c.company_name,
+    website: c.company_domain || "",
+    products_services: `${c.sector || ''} (${c.stage})`,
+    pricing: c.amount_usd ? `Funded: $${Number(c.amount_usd).toLocaleString()}` : "Funding Undisclosed",
+    customer_segment: c.city || "India",
+    strengths: `Historical funding round (${c.announced_date || ''}), Lead: ${c.lead_investor || 'Undisclosed'}`,
+    weaknesses: "Historical data only — verify live product/pricing gaps.",
+    source_reference: c.fliar_profile_url || c.news_url || "Indian Startup Funding Dataset",
+    dataset_round_id: c.round_id,
+    is_verified_source: true
+  });
+  Sarthi.toast("Imported into competitor comparison!");
+  setTimeout(() => window.location.reload(), 350);
+}
+const dsForm = document.getElementById("ds-comp-search");
+if (dsForm) { dsForm.addEventListener("submit", (e) => { e.preventDefault(); searchPeers(); }); searchPeers(); }
+const manForm = document.getElementById("manual-comp-form");
+if (manForm) {
+  manForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await Sarthi.api("/api/competitors", "POST", Object.fromEntries(new FormData(e.target).entries()));
+    Sarthi.toast("Competitor saved!");
+    setTimeout(() => window.location.reload(), 350);
+  });
+}
+async function delComp(id) {
+  await Sarthi.api("/api/competitors/" + id, "DELETE");
+  window.location.reload();
+}
+</script>
+{% endblock %}

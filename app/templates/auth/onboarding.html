@@ -1,0 +1,55 @@
+{% extends "base_public.html" %}
+{% block title %}Onboarding — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:720px;">
+    <div class="card">
+      <span class="badge badge-orange" style="margin-bottom:0.5rem;">Step 1 of 1 — Personalize Your Workspace</span>
+      <h1 style="margin:0 0 0.35rem;font-size:1.55rem;color:var(--navy);">Tell Us About Yourself &amp; Your Startup Goal</h1>
+      <p style="color:var(--muted);font-size:0.9rem;margin:0 0 1.25rem;">Your answers personalize your dashboard recommendations and AI guidance. You can edit them anytime in Settings.</p>
+      <div id="ob-alert"></div>
+      <form id="ob-form">
+        <div class="grid grid-2">
+          <div class="form-group"><label class="form-label">1. What is your name?</label><input class="form-control" name="full_name" required value="{{ user.full_name }}" /></div>
+          <div class="form-group"><label class="form-label">2. Education or professional background?</label><input class="form-control" name="education_background" required value="{{ user.education_background }}" placeholder="e.g. B.Tech Student, Commerce Grad, Software Engineer" /></div>
+          <div class="form-group">
+            <label class="form-label">3. What describes you?</label>
+            <select class="form-control" name="persona" required>
+              {% for opt in ['Student', 'Working professional', 'First-time entrepreneur', 'Existing business owner'] %}
+                <option value="{{ opt }}" {% if user.persona == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">4. What stage is your startup at?</label>
+            <select class="form-control" name="startup_stage" required>
+              {% for opt in ['Just an idea', 'Research stage', 'Planning stage', 'MVP development', 'Already launched'] %}
+                <option value="{{ opt }}" {% if user.startup_stage == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">5. Which industry interests you?</label><input class="form-control" name="preferred_industry" required value="{{ user.preferred_industry }}" placeholder="e.g. EdTech, FinTech, HealthTech, Retail, Automobile" /></div>
+          <div class="form-group"><label class="form-label">6. Preferred business location?</label><input class="form-control" name="preferred_location" required value="{{ user.preferred_location }}" placeholder="e.g. Bengaluru, Pune, Mumbai, Jaipur" /></div>
+          <div class="form-group"><label class="form-label">7. Estimated initial budget?</label><input class="form-control" name="estimated_budget" required value="{{ user.estimated_budget }}" placeholder="e.g. Under ₹1 Lakh, ₹2L - ₹5L, ₹10L+" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">8. What are your main business goals?</label><textarea class="form-control" name="business_goals" required placeholder="e.g. Validate my idea, launch an MVP in 3 months, apply for Startup India Seed Fund...">{{ user.business_goals }}</textarea></div>
+        <button type="submit" class="btn btn-accent">Save Profile &amp; Open Dashboard</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("ob-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    const res = await Sarthi.api("/api/onboarding", "POST", Object.fromEntries(fd.entries()));
+    window.location.href = res.redirect;
+  } catch (err) {
+    document.getElementById("ob-alert").innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+  }
+});
+</script>
+{% endblock %}

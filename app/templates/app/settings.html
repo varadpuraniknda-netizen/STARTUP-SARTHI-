@@ -1,0 +1,123 @@
+{% extends "base_app.html" %}
+{% block title %}Account Settings — {{ APP_NAME }}{% endblock %}
+{% block page_heading %}Profile, Subscription &amp; Privacy Settings{% endblock %}
+{% block content %}
+<div class="grid grid-2" style="align-items:start;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Edit Onboarding &amp; Founder Profile</h2></div>
+    <form id="prof-form">
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" name="full_name" value="{{ user.full_name }}" required /></div>
+      <div class="form-group"><label class="form-label">Education / Background</label><input class="form-control" name="education_background" value="{{ user.education_background }}" /></div>
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label class="form-label">Persona</label>
+          <select class="form-control" name="persona">
+            {% for opt in ['Student', 'Working professional', 'First-time entrepreneur', 'Existing business owner'] %}
+              <option value="{{ opt }}" {% if user.persona == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Startup Stage</label>
+          <select class="form-control" name="startup_stage">
+            {% for opt in ['Just an idea', 'Research stage', 'Planning stage', 'MVP development', 'Already launched'] %}
+              <option value="{{ opt }}" {% if user.startup_stage == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-group"><label class="form-label">Preferred Industry</label><input class="form-control" name="preferred_industry" value="{{ user.preferred_industry }}" /></div>
+        <div class="form-group"><label class="form-label">Preferred Location</label><input class="form-control" name="preferred_location" value="{{ user.preferred_location }}" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Estimated Budget</label><input class="form-control" name="estimated_budget" value="{{ user.estimated_budget }}" /></div>
+      <div class="form-group"><label class="form-label">Main Business Goals</label><textarea class="form-control" name="business_goals">{{ user.business_goals }}</textarea></div>
+      <button type="submit" class="btn btn-primary">Save Profile</button>
+    </form>
+  </div>
+
+  <div style="display:grid;gap:1.25rem;">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Subscription Plan</h2><span class="badge">{{ subscription.plan_name }}</span></div>
+      <div style="display:grid;gap:0.6rem;">
+        {% for p in plans %}
+          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);border-radius:8px;padding:0.7rem;">
+            <div>
+              <strong>{{ p.name }}</strong> — ₹{{ "{:,}".format(p.price_inr) }} / {{ p.billing_cycle }}
+              <div style="font-size:0.78rem;color:var(--muted);">{{ p.description }}</div>
+            </div>
+            <button class="btn {% if subscription.plan_slug == p.slug %}btn-outline{% else %}btn-primary{% endif %} btn-sm" onclick="switchPlan('{{ p.slug }}')">
+              {% if subscription.plan_slug == p.slug %}Active{% else %}Select{% endif %}
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Notifications</h2><button class="btn btn-outline btn-sm" onclick="markRead()">Mark All Read</button></div>
+      {% if notifications %}
+        <div style="display:grid;gap:0.45rem;font-size:0.84rem;">
+          {% for n in notifications %}
+            <div style="padding:0.55rem;border-radius:7px;background:{% if n.is_read %}#F8FAFC{% else %}var(--blue-soft){% endif %};">
+              <strong>{{ n.title }}</strong> — {{ n.message }}
+              {% if n.link_url %}<a href="{{ n.link_url }}">Open →</a>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color:var(--muted);font-size:0.86rem;">No notifications.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:0.65rem;">Submit Platform Feedback</h2>
+      <form id="fb-form">
+        <div class="grid grid-2">
+          <div class="form-group"><label class="form-label">Module</label><input class="form-control" name="module" value="Dashboard" /></div>
+          <div class="form-group"><label class="form-label">Rating (1-5)</label><input class="form-control" type="number" min="1" max="5" name="rating" value="5" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Feedback</label><textarea class="form-control" name="comment" required placeholder="Share suggestions or bugs..."></textarea></div>
+        <button type="submit" class="btn btn-outline btn-sm">Send Feedback</button>
+      </form>
+    </div>
+
+    {% if user.role != 'admin' %}
+    <div class="card" style="border-color:#FECACA;">
+      <h2 class="card-title" style="color:var(--danger);">Delete My Account</h2>
+      <p style="font-size:0.84rem;color:var(--muted);">Permanently delete your profile, startup projects, and saved reports.</p>
+      <button class="btn btn-danger btn-sm" onclick="deleteAccount()">Delete Account Permanently</button>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("prof-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await Sarthi.api("/api/settings/profile", "PUT", Object.fromEntries(new FormData(e.target).entries()));
+  Sarthi.toast("Profile updated!");
+});
+async function switchPlan(slug) {
+  const res = await Sarthi.api("/api/settings/subscription", "POST", { plan_slug: slug });
+  Sarthi.toast("Switched to " + res.plan_name);
+  setTimeout(() => window.location.reload(), 350);
+}
+async function markRead() {
+  await Sarthi.api("/api/settings/notifications/read", "POST");
+  window.location.reload();
+}
+document.getElementById("fb-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await Sarthi.api("/api/feedback", "POST", Object.fromEntries(new FormData(e.target).entries()));
+  Sarthi.toast("Thank you for your feedback!");
+  e.target.reset();
+});
+async function deleteAccount() {
+  if (!confirm("Are you absolutely sure? All your startups and reports will be permanently deleted.")) return;
+  const res = await Sarthi.api("/api/settings/account", "DELETE");
+  window.location.href = res.redirect;
+}
+</script>
+{% endblock %}

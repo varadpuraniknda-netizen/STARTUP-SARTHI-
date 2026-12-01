@@ -1,0 +1,30 @@
+{% extends "base_public.html" %}
+{% block title %}How It Works — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h1 style="margin:0 0 0.5rem;color:var(--navy);">Your 10-Step Startup Journey</h1>
+    <p style="color:var(--muted);margin:0 0 2rem;">Follow a clear, structured workflow from your first spark of an idea to launch readiness.</p>
+    <div class="grid grid-2">
+      {% set steps = [
+        ("1. Register & Onboard", "Create your free account and answer 8 onboarding questions so Startup Sarthi tailors recommendations to your background and budget."),
+        ("2. Submit Your Business Idea", "Create a dedicated project in My Startups with your industry, location, target customers, and investment estimate."),
+        ("3. Validate the Idea", "Run the AI Idea Validator to receive an indicative weighted score, SWOT breakdown, and follow-up validation questions."),
+        ("4. Research the Market", "Combine sector-level data from 5,006 historical Indian funding rounds with city-level opportunity analysis."),
+        ("5. Analyse Competitors", "Compare historical sector peers alongside local or manual alternatives in a structured comparison table."),
+        ("6. Create Your Business Plan", "Draft and customize your 17-section business plan and 9-box Lean Canvas without re-entering data."),
+        ("7. Plan Finances", "Calculate break-even units, fixed vs variable costs, monthly cash flow, and 3-year forecasts."),
+        ("8. Explore Funding & Legal Requirements", "Review official schemes (SISFS, MUDRA, Udyam) and compare Proprietorship, LLP, and Pvt Ltd structures."),
+        ("9. Create Your Startup Roadmap", "Organize tasks across 10 launch stages using both Timeline and Kanban views."),
+        ("10. Track Progress & Export Reports", "Monitor dashboard completion metrics, chat with your AI Assistant, and export branded PDF reports.")
+      ] %}
+      {% for title, desc in steps %}
+        <div class="card">
+          <h3 class="card-title">{{ title }}</h3>
+          <p style="color:var(--muted);font-size:0.9rem;margin:0.45rem 0 0;">{{ desc }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
